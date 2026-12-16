@@ -1,0 +1,9 @@
+{
+  "joint": "elbow_flex",
+  "servo_id": 3,
+  "raw_position": 1863,
+  "calibration_id": "follower_new_FK_IK",
+  "calibration_sha256": "969e6ece39981777218418b322fef1bf7244bc6c6f0d29ab28f6f3ee1f0fc4f8",
+  "recorded_at_ms": 1796870770127,
+  "source": "user-designated raised posture; read-only encoder measurement"
+}

@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "robot_id": "arm_new_right",
+  "port": "COM6",
+  "timestamp_utc": "2026-12-15T03:59:26.512692+00:00",
+  "raw_positions": {
+    "shoulder_pan": 2080,
+    "shoulder_lift": 904,
+    "elbow_flex": 3040,
+    "wrist_flex": 2842,
+    "wrist_roll": 2874,
+    "gripper": 2077
+  },
+  "joint_ids": {
+    "shoulder_pan": 1,
+    "shoulder_lift": 2,
+    "elbow_flex": 3,
+    "wrist_flex": 4,
+    "wrist_roll": 5,
+    "gripper": 6
+  },
+  "note": "User-designated intermediate pose, read without moving robot; path to pose has not been validated."
+}

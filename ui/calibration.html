@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SO-101 · Follower calibration</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0a0d11;--panel:#10151b;--line:#28313b;--text:#d5dde6;--muted:#9aa8b7;--green:#5cae7e;--amber:#c9a04a;--red:#d0524b}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,Segoe UI,sans-serif}
+    main{max-width:980px;margin:24px auto;padding:0 16px}h1{font-size:21px;margin:0 0 6px}.sub,.note{color:var(--muted)}
+    .card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;margin:12px 0}
+    #status{font-weight:650}#status[data-tone=ok]{color:var(--green)}#status[data-tone=warn]{color:var(--amber)}#status[data-tone=bad]{color:var(--red)}
+    table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:center}th:first-child,td:first-child{text-align:left}
+    button{background:#1a222b;color:var(--text);border:1px solid #3b4856;border-radius:4px;padding:7px 10px;cursor:pointer}button:hover:not(:disabled){background:#222d38}button:disabled{opacity:.45;cursor:not-allowed}
+    .saved{color:var(--green)}.mono{font:12px ui-monospace,Consolas,monospace}#message{min-height:22px;color:var(--amber)}
+    .joint-state{font-weight:700}.joint-state[data-state=middle]{color:var(--green)}.joint-state[data-state=edge]{color:var(--amber)}.joint-state[data-state=over]{color:var(--red)}
+    #range-rows tr[data-done="true"] {background:#173326;color:#a8edc2}
+    #range-rows tr[data-error="true"] {background:#4b2020;color:#ffaaaa}
+    #range-status[data-tone="bad"] {color:#ff7777;font-weight:700}
+    #range-rows .range-done {color:#a8edc2;font-weight:700}
+    @media(max-width:650px){main{padding:0 8px}.card{padding:9px}th,td{padding:6px 3px}button{padding:6px;font-size:12px}}
+  </style>
+</head>
+<body>
+<main>
+  <h1>Calibration follower · SO-ARM101</h1>
+  <div class="sub">Ghi khoảng chuyển động servo cho robot follower đang kết nối.</div>
+  <section class="card">
+    <h2>Ghi dải chuyển động · LeLab</h2>
+    <p class="note">Đỡ chắc tay và thả torque. Đặt cả 6 khớp ở tư thế trung gian rồi bấm bắt đầu; sau đó nhẹ nhàng đưa từng khớp qua toàn bộ khoảng sử dụng, không ép vào điểm cứng.</p>
+    <div id="range-status" role="status">Chưa ghi dải.</div>
+    <p class="note">Khi bắt đầu, MIN và MAX đều là vị trí hiện tại; chúng thay đổi theo lúc bạn di chuyển từng khớp. Khớp tự chuyển xanh khi đạt mức tham khảo của LeLab, không cần bấm xác nhận từng khớp.</p>
+    <table><thead><tr><th>Khớp</th><th>Hiện tại</th><th>Nhỏ nhất</th><th>Lớn nhất</th><th>Trạng thái</th></tr></thead><tbody id="range-rows"></tbody></table>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
+      <button id="range-release" type="button">Dừng và thả torque</button>
+      <button id="range-start" type="button" disabled>Bắt đầu ghi dải</button>
+      <button id="range-stop" type="button" disabled>Dừng và xem dải</button>
+      <button id="range-apply" type="button" disabled>Lưu JSON cho UI</button>
+    </div>
+    <p class="note">Mốc trung gian được tính riêng trong UI, không ghi homing vào servo hay thay file LeLab. Nếu encoder nhảy bất thường, khớp lỗi báo đỏ và cần đo lại. Tải lại trang khi đang đo sẽ hủy phiên chưa lưu; JSON đã lưu được giữ. Sau khi lưu JSON, cần ghi lại 5 điểm camera trước khi gắp.</p>
+  </section>
+  <details><summary>Ghi mốc thủ công cho UI (cách cũ)</summary>
+  <section class="card">
+    <div id="status" data-tone="warn">Đang đọc follower…</div>
+    <div id="progress" class="mono">Mốc đã ghi: 0/12 · Khớp hoàn tất: 0/6</div>
+    <p class="note">Đỡ chắc tay robot. Giữ torque tắt, di chuyển từng khớp nhẹ nhàng; không ép qua điểm cứng. Mở LeLab cùng lúc sẽ chiếm COM7 và ngắt luồng này.</p>
+    <p class="note">Trang tự so raw từng khớp với dải LeLab: TRUNG GIAN / GẦN BIÊN / QUÁ DẢI. Đưa cả 6 khớp vào vùng giữa rồi bấm Ghi tư thế trung gian để lưu JSON pose. Ghi MIN/MAX vẫn dùng riêng khi cần đo dải an toàn.</p>
+  </section>
+  <section class="card">
+    <table><thead><tr><th>Khớp</th><th>Raw</th><th>Range LeLab</th><th>Trạng thái</th><th>MIN đã ghi</th><th>MAX đã ghi</th><th>Ghi mốc</th></tr></thead><tbody id="rows"></tbody></table>
+    <div id="message" role="status"></div>
+    <button id="record-pose" type="button" disabled>Ghi tư thế trung gian</button>
+    <button id="save-json" type="button" disabled>Lưu JSON calibration</button>
+  </section>
+  <p class="note">Tư thế ghi riêng vào <span class="mono">calibration/ui_follower_center_pose.json</span>. Calibration gốc LeLab không bị ghi đè. Sau khi đủ 12/12 mốc, nút lưu tạo <span class="mono">calibration/ui_follower_calibrated.json</span>; file này không ghi vào servo EEPROM hay LeRobot cache.</p>
+  </details>
+</main>
+<script type="module" src="calibration.mjs"></script>
+</body></html>

@@ -1,0 +1,19 @@
+{
+  "robot": {
+    "port": "COM7",
+    "calibration_id": "follower_com7",
+    "urdf": "models/so101/so101_new_calib.urdf",
+    "tool_tip_offset_m": [0.0, 0.0, 0.0],
+    "tcp_reference": "gripper_frame_link_origin",
+    "tcp_physically_verified": false,
+    "joint_zero_offsets_deg": null,
+    "joint_zeros_physically_verified": false,
+    "jaw_pad_thickness_m": null
+  },
+  "cameras": {
+    "head": {"index": 2, "role": "fixed_overhead"},
+    "wrist": {"index": 1, "role": "wrist"}
+  },
+  "table": {"image_to_base_calibration": null},
+  "motion_enabled": false
+}

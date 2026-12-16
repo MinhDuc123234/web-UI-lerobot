@@ -1,0 +1,16 @@
+{
+  "description": "Manually estimated contact pixels paired with recorded robot joints; experimental and unverified.",
+  "image_size": [640, 480],
+  "samples": [
+    {"id": "20261209_134748", "pixel": [481, 309]},
+    {"id": "20261209_134940", "pixel": [416, 370]},
+    {"id": "20261209_135210", "pixel": [424, 253]},
+    {"id": "20261209_135322", "pixel": [323, 299]},
+    {"id": "20261209_135646", "pixel": [267, 286]},
+    {"id": "20261209_135729", "pixel": [225, 400]},
+    {"id": "20261209_135905", "pixel": [412, 261]}
+  ],
+  "pixel_points_verified": false,
+  "tool_tip_verified": false,
+  "valid_for_robot_motion": false
+}

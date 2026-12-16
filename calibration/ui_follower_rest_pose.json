@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "robot_id": "arm_new_right",
+  "port": "COM6",
+  "timestamp_utc": "2026-12-15T04:24:25.765502+00:00",
+  "raw_positions": {
+    "shoulder_pan": 2243,
+    "shoulder_lift": 828,
+    "elbow_flex": 2997,
+    "wrist_flex": 2963,
+    "wrist_roll": 3139,
+    "gripper": 2064
+  },
+  "joint_ids": {
+    "shoulder_pan": 1,
+    "shoulder_lift": 2,
+    "elbow_flex": 3,
+    "wrist_flex": 4,
+    "wrist_roll": 5,
+    "gripper": 6
+  },
+  "note": "User-designated rest pose; path to pose has not been verified."
+}

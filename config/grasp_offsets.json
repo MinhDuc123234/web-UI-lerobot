@@ -1,0 +1,30 @@
+{
+  "huong_dan": "Đơn vị mm. Phải và lên là hướng trên ảnh cam head; số âm là trái hoặc xuống. Chiều cao TCP tính từ mặt bàn theo mô hình. Chỉnh số rồi lưu, lượt lập kế hoạch sau sẽ đọc lại.",
+  "gap": {
+    "phai_anh_mm": 30.0,
+    "len_anh_mm": 55.2,
+    "hieu_chinh_robot_x_mm": -24.4,
+    "hieu_chinh_robot_y_mm": 4.3,
+    "cao_tcp_so_voi_ban_mm": 50.0
+  },
+  "tha_yolo": {
+    "phai_anh_mm": 15.0,
+    "len_anh_mm": 20.0
+  },
+  "tha_cham_tay": {
+    "phai_anh_mm": -4.0,
+    "len_anh_mm": 5.0
+  },
+  "cao_tcp_khi_tha_so_voi_ban_mm": 130.0,
+  "huong_dan_chia_vung": "Cam chia tại giữa chiều ngang. Hai bộ bên dưới là giá trị tuyệt đối, không cộng với bộ chung. Nếu gắp và thả cùng bên hoặc chưa có điểm thả thì dùng bộ chung bên trên. Cao độ dùng chung.",
+  "phai_sang_trai": {
+    "gap": {"phai_anh_mm": 17.0, "len_anh_mm": 45.2, "hieu_chinh_robot_x_mm": -24.4, "hieu_chinh_robot_y_mm": 4.3},
+    "tha_yolo": {"phai_anh_mm": -10.0, "len_anh_mm": 20.0},
+    "tha_cham_tay": {"phai_anh_mm": -4.0, "len_anh_mm": 5.0}
+  },
+  "trai_sang_phai": {
+    "gap": {"phai_anh_mm": 30.0, "len_anh_mm": 50.2, "hieu_chinh_robot_x_mm": -24.4, "hieu_chinh_robot_y_mm": 4.3},
+    "tha_yolo": {"phai_anh_mm": 15.0, "len_anh_mm": 20.0},
+    "tha_cham_tay": {"phai_anh_mm": -4.0, "len_anh_mm": 5.0}
+  }
+}
