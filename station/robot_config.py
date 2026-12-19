@@ -18,10 +18,17 @@ IMPORTED_CAL_FILE = CAL_DIR/f'{ROBOT_ID}.json'
 SAVED_CAL_FILE = CAL_DIR/'ui_follower_calibrated.json'
 CAL_FILE = SAVED_CAL_FILE if SAVED_CAL_FILE.exists() else IMPORTED_CAL_FILE
 READ_ROBOT_ID = 'arm_new_right'  # verified to match the connected COM7 motor EEPROM
-READ_CAL_DIR = Path.home()/'.cache/huggingface/lerobot/calibration/robots/so_follower'
+PROFILE_SELECTOR = CAL_DIR/'active_profile.json'
+ACTIVE_PROFILE = None
+if PROFILE_SELECTOR.exists():
+    ACTIVE_PROFILE = json.loads(PROFILE_SELECTOR.read_text(encoding='utf-8')).get('name')
+    if not isinstance(ACTIVE_PROFILE, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,64}', ACTIVE_PROFILE):
+        raise ValueError('Tên hồ sơ calibration không hợp lệ')
+READ_CAL_DIR = (CAL_DIR/'profiles'/ACTIVE_PROFILE if ACTIVE_PROFILE else
+                Path.home()/'.cache/huggingface/lerobot/calibration/robots/so_follower')
 READ_CAL_FILE = READ_CAL_DIR/f'{READ_ROBOT_ID}.json'
-UI_ONLY_CAL_FILE = CAL_DIR/'ui_only_follower.json'
-UI_ONLY_META_FILE = CAL_DIR/'ui_only_follower_meta.json'
+UI_ONLY_CAL_FILE = READ_CAL_DIR/f'ui_{ACTIVE_PROFILE}.json' if ACTIVE_PROFILE else CAL_DIR/'ui_only_follower.json'
+UI_ONLY_META_FILE = READ_CAL_DIR/'metadata.json' if ACTIVE_PROFILE else CAL_DIR/'ui_only_follower_meta.json'
 
 def load_active_calibration():
     """Return UI-only ranges, or LeLab's ranges if none were saved in UI."""

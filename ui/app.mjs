@@ -18,6 +18,100 @@ const detectionFrame=document.createElement('canvas');
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const cameraGuideHints=[{name:'Trên trái',uv:[.20,.20]},{name:'Trên phải',uv:[.80,.20]},{name:'Dưới trái',uv:[.20,.80]},{name:'Dưới phải',uv:[.80,.80]},{name:'Giữa — kiểm tra',uv:[.50,.50]}];
 let cameraGuide=null;
+const rollRaw=p=>p?.raw_positions?.wrist_roll;
+function median(values){const v=[...values].sort((a,b)=>a-b),m=Math.floor(v.length/2);return v.length%2?v[m]:(v[m-1]+v[m])/2;}
+function showCameraRoll(pose){
+  if(!cameraGuide)return;
+  const raw=rollRaw(pose),deg=pose?.joint_degrees?.wrist_roll;
+  if(!Number.isFinite(raw)||!Number.isFinite(deg)){$('camera-roll-status').textContent='Không đọc được góc wrist_roll.';return;}
+  const other=cameraGuide.points.filter((_,i)=>i!==cameraGuide.replaceIndex).filter(p=>Number.isFinite(rollRaw(p))&&Number.isFinite(p?.joint_degrees?.wrist_roll));
+  if(!other.length){$('camera-roll-status').textContent=`Góc wrist_roll hiện tại: ${deg.toFixed(1)}° (giá trị servo ${raw}). Chưa có điểm khác làm tham chiếu.`;return;}
+  const ref=median(other.map(rollRaw)),sample=other.reduce((a,b)=>Math.abs(rollRaw(a)-ref)<=Math.abs(rollRaw(b)-ref)?a:b);
+  const target=sample.joint_degrees.wrist_roll+(ref-rollRaw(sample))*360/4095;
+  $('camera-roll-status').textContent=`Wrist roll hiện tại: ${deg.toFixed(1)}° (servo ${raw}). Góc tham khảo từ các điểm khác: ${target.toFixed(1)}° (servo ${ref.toFixed(1)}).`;
+}
+async function readCameraRoll(){
+  if(!cameraGuide||cameraPointBusy||robotMoving)return;
+  cameraPointBusy=true;$('camera-roll-read').disabled=true;$('head-point-save').disabled=true;$('head-point-reset').disabled=true;updateCameraGuide();
+  $('camera-roll-status').textContent='Đang đọc góc servo; giữ tay yên…';
+  try{const response=await fetch('/api/camera-head-pose',{method:'POST'});if(!response.ok)throw new Error(await response.text());const pose=await response.json();showCameraRoll(pose);}
+  catch(e){$('camera-roll-status').textContent=`Không đọc được góc: ${e.message}`;}
+  finally{cameraPointBusy=false;$('camera-roll-read').disabled=false;$('head-point-save').disabled=robotMoving;$('head-point-reset').disabled=robotMoving;updateCameraGuide();}
+}
+$('camera-roll-read').addEventListener('click',readCameraRoll);
+let cameraRegion=null, cameraRegionVisible=false, cameraRegionAutoShown=false;
+function cameraGridProjection(corners){
+  const [p0,p1,p2,p3]=corners;
+  const dx1=p1[0]-p3[0],dx2=p2[0]-p3[0],dx3=p0[0]-p1[0]-p2[0]+p3[0];
+  const dy1=p1[1]-p3[1],dy2=p2[1]-p3[1],dy3=p0[1]-p1[1]-p2[1]+p3[1];
+  const det=dx1*dy2-dx2*dy1;if(Math.abs(det)<1e-9)throw new Error('Bốn điểm biên không tạo được lưới.');
+  const g=(dx3*dy2-dx2*dy3)/det,h=(dx1*dy3-dx3*dy1)/det;
+  const a=p1[0]-p0[0]+g*p1[0],b=p2[0]-p0[0]+h*p2[0];
+  const d=p1[1]-p0[1]+g*p1[1],e=p2[1]-p0[1]+h*p2[1];
+  const project=(u,v)=>{const w=g*u+h*v+1;if(Math.abs(w)<1e-9)throw new Error('Lưới camera không hợp lệ.');return [(a*u+b*v+p0[0])/w,(d*u+e*v+p0[1])/w];};
+  project.toGrid=(x,y)=>{const A=a-x*g,B=b-x*h,C=x-p0[0],D=d-y*g,E=e-y*h,F=y-p0[1],den=A*E-B*D;if(Math.abs(den)<1e-9)return null;return [(C*E-B*F)/den,(A*F-C*D)/den];};
+  return project;
+}
+function cameraCellForPixel(corners,pixel){
+  const uv=cameraGridProjection(corners).toGrid(...pixel);if(!uv||!uv.every(Number.isFinite))return null;
+  let [u,v]=uv;u*=8;v*=4;if(u < -1e-6||u > 8+1e-6||v < -1e-6||v > 4+1e-6)return null;
+  const col=Math.min(7,Math.floor(Math.max(0,Math.min(8,u)))),row=Math.min(3,Math.floor(Math.max(0,Math.min(4,v))));return row*8+col+1;
+}
+function updateDetectionCells(){
+  const objectStatus=$('object-cell-status'),holeStatus=$('hole-cell-status');
+  if(!headStream||!cameraRegion){objectStatus.textContent='Object: chờ camera và calibration.';holeStatus.textContent='Lỗ: chờ camera và calibration.';return;}
+  const describe=(name,points)=>points.length?points.sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map((pixel,i)=>{const cell=cameraCellForPixel(cameraRegion.corners,pixel);return `${name} ${i+1}: ${cell===null?'ngoài lưới':`ô ${cell}${cell===28||cell===29?' (đã loại)':''}`}`;}).join('  ·  '):`${name}: chưa nhận diện`;
+  const now=Date.now();let objects=[],holes=[];
+  if(halogenEnabled&&latestHalogen&&latestHalogen.generation===headGeneration&&now-latestHalogen.capturedAt<=3000){const s=latestHalogen;if(s.result.width>0&&s.result.height>0)objects=s.result.detections.map(d=>[(d.box[0]+d.box[2])*s.videoWidth/(2*s.result.width),(d.box[1]+d.box[3])*s.videoHeight/(2*s.result.height)]).filter(p=>p.every(Number.isFinite));}
+  if(dropLive&&dropCandidates&&dropCandidates.generation===headGeneration&&now-dropCandidates.capturedAt<=10000)holes=dropCandidates.points.map(p=>p.pixel).filter(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite));
+  objectStatus.textContent=describe('Object',objects);holeStatus.textContent=describe('Lỗ',holes);
+}
+setInterval(updateDetectionCells,500);
+function cameraHull(points){
+  const sorted=points.map(p=>p.slice()).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const unique=sorted.filter((p,i)=>i===0||p[0]!==sorted[i-1][0]||p[1]!==sorted[i-1][1]);
+  if(unique.length<3)return [];
+  const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+  const half=list=>{const h=[];for(const p of list){while(h.length>=2&&cross(h[h.length-2],h[h.length-1],p)<=0)h.pop();h.push(p);}return h;};
+  const lower=half(unique),upper=half([...unique].reverse());lower.pop();upper.pop();return lower.concat(upper);
+}
+function drawCameraRegion(){
+  const canvas=$('camera-region-overlay'),ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);
+  const video=$('head-video');if(!cameraRegionVisible||!cameraRegion||!headStream||!video.videoWidth)return;
+  const cr=canvas.getBoundingClientRect(),vr=video.getBoundingClientRect();if(!cr.width||!cr.height)return;
+  canvas.width=Math.round(cr.width);canvas.height=Math.round(cr.height);
+  const scale=Math.min(vr.width/cameraRegion.width,vr.height/cameraRegion.height);
+  const left=vr.left-cr.left+(vr.width-cameraRegion.width*scale)/2,top=vr.top-cr.top+(vr.height-cameraRegion.height*scale)/2;
+  const project=cameraGridProjection(cameraRegion.corners),point=(u,v)=>{const [x,y]=project(u/8,v/4);return [left+x*scale,top+y*scale];};
+  for(let row=0;row<4;row++)for(let col=0;col<8;col++){
+    const n=row*8+col+1;if(n===28||n===29)continue;
+    const polygon=[point(col,row),point(col+1,row),point(col+1,row+1),point(col,row+1)];
+    ctx.beginPath();polygon.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle='rgba(62,220,130,0.12)';ctx.fill();ctx.strokeStyle='#5fe897';ctx.lineWidth=1.5;ctx.stroke();
+    const [x,y]=point(col+.5,row+.5);ctx.font='bold 15px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle='#102229';ctx.strokeText(String(n),x,y);ctx.fillStyle='#9af4ec';ctx.fillText(String(n),x,y);
+  }
+}
+async function refreshCameraRegion(){
+  try{
+    const [s,m]=await Promise.all([fetch('/data/camera_head_samples.json',{cache:'no-store'}),fetch('/data/camera_calibration_invalidated.json',{cache:'no-store'})]);
+    if(m.ok||m.status!==404||!s.ok)throw new Error('Calibration camera chưa sẵn sàng.');
+    const data=await s.json(),video=$('head-video');
+    if(!headStream||!video.videoWidth||data.width!==video.videoWidth||data.height!==video.videoHeight||!data.candidate||!Array.isArray(data.points)||data.points.length<5)throw new Error('Kết nối camera đúng độ phân giải và ghi đủ điểm.');
+    const points=data.points.filter((p,i)=>(p.role??(i===4?'validation':'calibration'))!=='validation').map(p=>p.pixel);
+    if(points.some(p=>!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite)))throw new Error('Điểm calibration không hợp lệ.');
+    const corners=data.points.slice(0,4).map(p=>p.pixel),hull=cameraHull(corners);if(hull.length!==4)throw new Error('Bốn điểm biên camera phải tạo tứ giác hợp lệ.');
+    const project=cameraGridProjection(corners);for(const [u,v] of [[0,0],[1,0],[0,1],[1,1]])if(!project(u,v).every(Number.isFinite))throw new Error('Lưới camera không hợp lệ.');
+    cameraRegion={width:data.width,height:data.height,hull,corners};$('camera-region-toggle').disabled=false;
+    if(!cameraRegionAutoShown){cameraRegionAutoShown=true;cameraRegionVisible=true;$('camera-region-toggle').textContent='Ẩn vùng calibration';}
+    $('camera-region-status').textContent=cameraRegionVisible?'Lưới 8×4; ô 28–29 không gắp hoặc thả. Vị trí còn cần kiểm tra IK và offset.':'';drawCameraRegion();return true;
+  }catch(e){cameraRegion=null;cameraRegionVisible=false;$('camera-region-toggle').disabled=true;$('camera-region-toggle').textContent='Hiện vùng calibration';$('camera-region-status').textContent=e.message;drawCameraRegion();return false;}
+}
+$('camera-region-toggle').addEventListener('click',async()=>{
+  if(cameraRegionVisible){cameraRegionVisible=false;$('camera-region-toggle').textContent='Hiện vùng calibration';$('camera-region-status').textContent='';drawCameraRegion();return;}
+  if(await refreshCameraRegion()){cameraRegionVisible=true;$('camera-region-toggle').textContent='Ẩn vùng calibration';$('camera-region-status').textContent='Lưới 8×4; ô 28–29 không gắp hoặc thả. Vị trí còn cần kiểm tra IK và offset.';drawCameraRegion();}
+});
+window.addEventListener('resize',drawCameraRegion);
+$('head-video').addEventListener('loadedmetadata',()=>{refreshCameraRegion();});
+setInterval(()=>{if(headStream)refreshCameraRegion();},5000);
 function drawCameraGuide(){
   const canvas=$('camera-guide-overlay'),ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);
   if(!cameraGuide||!headStream)return;
@@ -26,19 +120,25 @@ function drawCameraGuide(){
   canvas.width=Math.round(cr.width);canvas.height=Math.round(cr.height);
   const scale=Math.min(vr.width/video.videoWidth,vr.height/video.videoHeight);
   const left=vr.left-cr.left+(vr.width-video.videoWidth*scale)/2,top=vr.top-cr.top+(vr.height-video.videoHeight*scale)/2;
-  for(let i=0;i<cameraGuideHints.length;i++){
+  for(let i=0;i<Math.max(cameraGuideHints.length,cameraGuide.points.length);i++){
     const saved=cameraGuide.points[i],hint=cameraGuideHints[i];
     const px=saved?saved.pixel[0]:hint.uv[0]*video.videoWidth,py=saved?saved.pixel[1]:hint.uv[1]*video.videoHeight;
     const x=left+px*scale,y=top+py*scale;
-    ctx.strokeStyle=ctx.fillStyle=saved?'#51e681':i===cameraGuide.points.length?'#ffd36d':'#d5dde6';ctx.lineWidth=3;
+    ctx.strokeStyle=ctx.fillStyle=i===cameraGuide.replaceIndex?'#ffd36d':saved?'#51e681':i===cameraGuide.points.length?'#ffd36d':'#d5dde6';ctx.lineWidth=3;
     ctx.beginPath();ctx.moveTo(x-8,y-8);ctx.lineTo(x+8,y+8);ctx.moveTo(x+8,y-8);ctx.lineTo(x-8,y+8);ctx.stroke();ctx.font='bold 16px sans-serif';ctx.fillText(String(i+1),x+11,y-8);
   }
 }
 function updateCameraGuide(){
   if(!cameraGuide)return;
+  $('head-point-save').textContent=cameraGuide.replaceIndex===null?'Ghi điểm camera':`Lưu thay điểm ${cameraGuide.replaceIndex+1}`;
   const body=$('camera-guide-rows');body.replaceChildren();
-  cameraGuideHints.forEach((hint,i)=>{const tr=document.createElement('tr'),done=i<cameraGuide.points.length,active=i===cameraGuide.points.length;tr.dataset.state=done?'done':active?'active':'pending';
-    for(const value of [String(i+1),hint.name,done?'Đã ghi':active?'Tiếp theo':'Chưa ghi']){const td=document.createElement('td');td.textContent=value;tr.append(td);}body.append(tr);});
+  Array.from({length:Math.max(cameraGuideHints.length,cameraGuide.points.length)},(_,i)=>{const hint=cameraGuideHints[i]||{name:'Điểm biên thêm'},tr=document.createElement('tr'),done=i<cameraGuide.points.length,replacing=i===cameraGuide.replaceIndex,active=replacing||(!done&&i===cameraGuide.points.length);tr.dataset.state=active?'active':done?'done':'pending';
+    for(const value of [String(i+1),hint.name,replacing?'Chờ ghi lại':done?'Đã ghi':active?'Tiếp theo':'Chưa ghi']){const td=document.createElement('td');td.textContent=value;tr.append(td);}
+    const actions=document.createElement('td');
+    if(done){const button=document.createElement('button');button.type='button';button.textContent=replacing?'Hủy':'Ghi lại';button.disabled=cameraPointBusy||robotMoving;
+      button.addEventListener('click',()=>{if(cameraPointBusy||robotMoving)return;cameraGuide.replaceIndex=replacing?null:i;cameraPoint=null;$('calibration-marker').hidden=true;$('head-compare').disabled=true;
+        $('head-point-status').textContent=replacing?'Đã hủy ghi lại; các điểm cũ vẫn được giữ.':`Ghi lại điểm ${i+1}: đặt đầu ngàm tại vị trí mới, chấm đúng đầu ngàm trên ảnh rồi bấm Ghi điểm camera.`;updateCameraGuide();if(!replacing)readCameraRoll();});actions.append(button);}
+    tr.append(actions);body.append(tr);});
   drawCameraGuide();
 }
 async function openCameraGuide(){
@@ -50,10 +150,11 @@ async function openCameraGuide(){
     const saved=r.ok?await r.json():{points:[]};
     if(saved.points?.length&&(saved.width!==$('head-video').videoWidth||saved.height!==$('head-video').videoHeight))throw new Error('Độ phân giải camera khác bộ điểm đã lưu.');
     dropPointMode=false;$('drop-point-select').textContent='Chọn điểm thả';
-    cameraGuide={points:(saved.points||[]).slice(0,5)};$('camera-guide-panel').hidden=false;updateCameraGuide();
+    cameraGuide={points:saved.points||[],replaceIndex:null};$('camera-guide-panel').hidden=false;updateCameraGuide();
+    $('camera-roll-status').textContent='Giữ tay yên rồi bấm Đọc góc ngàm hiện tại để đối chiếu.';
   }catch(e){$('head-point-status').textContent=`Không mở được hướng dẫn: ${e.message}`;}
 }
-$('camera-guide-close').addEventListener('click',()=>{cameraGuide=null;$('camera-guide-panel').hidden=true;drawCameraGuide();});
+$('camera-guide-close').addEventListener('click',()=>{cameraGuide=null;$('head-point-save').textContent='Ghi điểm camera';$('camera-guide-panel').hidden=true;drawCameraGuide();});
 window.addEventListener('resize',drawCameraGuide);
 $('head-video').addEventListener('loadedmetadata',drawCameraGuide);
 // Group close vertical centers into rows, then order each row left to right.
@@ -351,9 +452,10 @@ $('batch-grasp').addEventListener('click',async()=>{
         [...usedDrops,...available].forEach((p,index)=>{const label=document.createElement('span');label.className='drop-number';label.textContent=String(index+1);label.style.left=`${100*(vr.left-fr.left+(vr.width-video.videoWidth*scale)/2+p.pixel[0]*scale)/fr.width}%`;label.style.top=`${100*(vr.top-fr.top+(vr.height-video.videoHeight*scale)/2+p.pixel[1]*scale)/fr.height}%`;figure.appendChild(label);});
         $('drop-point-status').textContent=`Lượt ${i+1}: dùng lỗ số ${i+1}; còn ${available.length} lỗ trống nhận diện được.`;
       }
-      for(let attempt=0;attempt<2;attempt++){
+      const maxAttempts=6; // One initial grasp and up to five retries.
+      for(let attempt=0;attempt<maxAttempts;attempt++){
         const before=toPoints(attempt===0?snapshot:latestHalogen);
-        $('head-target-status').textContent=`Đang tính IK cho vật ${i+1}/${count}${attempt?' (gắp lại)':''}…`;
+        $('head-target-status').textContent=`Đang tính IK cho vật ${i+1}/${count}, lần ${attempt+1}/${maxAttempts}${attempt?' (gắp lại, lệch phải 5 mm)':''}…`;
         const targetDrop={pixel:destination.pixel,width:destination.width,height:destination.height,source:destination.source};
         const target={pixel:candidate.pixel,width:candidate.width,height:candidate.height,source:'yolo'};
         const response=await fetch('/api/camera-head-move',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...target,drop_point:targetDrop,return_to_rest:true,retry_grasp:attempt>0})});
@@ -378,11 +480,11 @@ $('batch-grasp').addEventListener('click',async()=>{
         if(batchCancelled)throw new Error('Đã dừng chuỗi.');
         const after=toPoints(latestHalogen);
         if(after.some(p=>bboxTouchesPolygon(p.box,destination.polygon))){usedDrops.push(destination);break;}
-        if(attempt===1)throw new Error(`Chưa thấy vật trong lỗ ${i+1} sau lần gắp lại.`);
+        if(attempt===maxAttempts-1)throw new Error(`Chưa thấy vật trong lỗ ${i+1} sau ${maxAttempts} lần gắp; chuỗi đã dừng.`);
         const otherBefore=before.filter(p=>Math.hypot(p.pixel[0]-candidate.pixel[0],p.pixel[1]-candidate.pixel[1])>25);
         const possible=after.filter(p=>!otherBefore.some(q=>Math.hypot(p.pixel[0]-q.pixel[0],p.pixel[1]-q.pixel[1])<25)&&!usedDrops.some(q=>Math.hypot(p.pixel[0]-q.pixel[0],p.pixel[1]-q.pixel[1])<25));
         if(possible.length!==1)throw new Error(`Chưa thấy vật trong lỗ ${i+1}; không xác định chắc chắn vật cần gắp lại.`);
-        candidate=possible[0];$('head-target-status').textContent=`Chưa thấy vật trong lỗ ${i+1}; tìm được vật và đang gắp lại.`;
+        candidate=possible[0];$('head-target-status').textContent=`Chưa thấy vật trong lỗ ${i+1}; tìm được vật và chuẩn bị gắp lại lần ${attempt+2}/${maxAttempts}, lệch phải 5 mm.`;
       }
     }
     $('head-target-status').textContent=`Đã hoàn tất ${count} lượt gắp và thả; hãy kiểm tra vị trí vật.`;
@@ -392,20 +494,25 @@ $('batch-grasp').addEventListener('click',async()=>{
 $('head-point-save').addEventListener('click',async()=>{
   if(cameraPointBusy||robotMoving)return;
   if(!cameraGuide){await openCameraGuide();return;}
+  if(cameraGuide.replaceIndex===null&&cameraGuide.points.length>=5){$('head-point-status').textContent='Đã đủ điểm camera. Chọn Ghi lại tại điểm cần thay trước khi lưu.';return;}
   if(!cameraPoint){$('head-point-status').textContent='Bấm đúng vị trí đầu ngàm trên ảnh trước khi ghi.';return;}
+  const replaceIndex=cameraGuide.replaceIndex;
+  const payload=replaceIndex===null?cameraPoint:{...cameraPoint,replace_index:replaceIndex,expected_timestamp_ms:cameraGuide.points[replaceIndex].timestamp_ms??null};
   cameraPointBusy=true;
-  const button=$('head-point-save');button.disabled=true;$('head-point-reset').disabled=true;
+  const button=$('head-point-save');button.disabled=true;$('head-point-reset').disabled=true;updateCameraGuide();
   try{
-    const response=await fetch('/api/camera-head-capture',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cameraPoint)});
+    const response=await fetch('/api/camera-head-capture',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     if(!response.ok)throw new Error(await response.text());
     const saved=await response.json();
-    if(cameraGuide){cameraGuide.points=saved.points.slice(0,5);updateCameraGuide();}
+    if(cameraGuide){cameraGuide.points=saved.points;cameraGuide.replaceIndex=null;updateCameraGuide();}
+    await refreshCameraRegion();
     $('head-point-status').textContent=saved.candidate
-      ? `Đã ghi ${saved.points.length} điểm; sai số kiểm tra ${saved.candidate.validation_error_mm.toFixed(1)} mm; chênh cao TCP ${saved.candidate.tcp_z_spread_mm.toFixed(1)} mm. Có thể ghi thêm điểm biên; kết quả đang chờ xác minh.`
+      ? `${replaceIndex===null?`Đã ghi ${saved.points.length} điểm`:`Đã ghi lại điểm ${replaceIndex+1}`}; sai số kiểm tra ${saved.candidate.validation_error_mm.toFixed(1)} mm; chênh cao TCP ${saved.candidate.tcp_z_spread_mm.toFixed(1)} mm. Kết quả đang chờ xác minh.`
       : saved.fit_error ? `Chưa tính được: ${saved.fit_error}` : `Đã ghi ${saved.points.length}/5 điểm. Chọn vị trí tiếp theo.`;
+    if(cameraGuide){const point=saved.points[replaceIndex===null?saved.points.length-1:replaceIndex],angle=point?.joint_degrees?.wrist_roll;$('camera-roll-status').textContent=Number.isFinite(angle)?`Góc wrist_roll vừa ghi: ${angle.toFixed(1)}°.`:'Đã ghi điểm camera.';}
     cameraPoint=null;$('calibration-marker').hidden=true;$('head-compare').disabled=true;
   }catch(e){$('head-point-status').textContent=`Không ghi được: ${e.message}`;button.disabled=false;}
-  finally {cameraPointBusy=false;$('head-point-save').disabled=false;$('head-point-reset').disabled=false;}
+  finally {cameraPointBusy=false;$('head-point-save').disabled=false;$('head-point-reset').disabled=false;updateCameraGuide();}
 });
 $('head-point-reset').addEventListener('click',async()=>{
   if(cameraPointBusy)return;
@@ -414,7 +521,8 @@ $('head-point-reset').addEventListener('click',async()=>{
   try{
     const response=await fetch('/api/camera-head-reset',{method:'POST'});
     if(!response.ok)throw new Error(await response.text());
-    if(cameraGuide){cameraGuide.points=[];updateCameraGuide();}
+    if(cameraGuide){cameraGuide.points=[];cameraGuide.replaceIndex=null;updateCameraGuide();}
+    await refreshCameraRegion();
     cameraPoint=null;dropPoint=null;dropPoints=[];document.querySelectorAll('.drop-number').forEach(e=>e.remove());dropPointMode=false;$('calibration-marker').hidden=true;$('drop-marker').hidden=true;$('drop-point-select').textContent='Chọn điểm thả';$('drop-point-clear').disabled=true;$('drop-point-status').textContent='Chưa chọn điểm thả.';$('head-compare').disabled=true;$('head-compare-status').textContent='';$('head-target-status').textContent='';
     $('head-point-status').textContent='Đã reset: 0/5 điểm. Chọn đầu bút trên ảnh.';
   }catch(e){$('head-point-status').textContent=`Không reset được: ${e.message}`;}
@@ -422,6 +530,7 @@ $('head-point-reset').addEventListener('click',async()=>{
 });
 async function startHead(deviceId) {
   const generation=++headGeneration;
+  cameraRegion=null;cameraRegionVisible=false;cameraRegionAutoShown=false;$('camera-region-toggle').disabled=true;$('camera-region-toggle').textContent='Hiện vùng calibration';$('camera-region-status').textContent='';drawCameraRegion();
   cameraGuide=null;$('camera-guide-panel').hidden=true;drawCameraGuide();
   dropLive=false;dropRun++;clearDropDetection();$('drop-detect').textContent='Bật nhận diện lỗ';
   batchCancelled=true;dropPoints=[];document.querySelectorAll('.drop-number').forEach(e=>e.remove());
@@ -438,6 +547,7 @@ async function startHead(deviceId) {
   $('head').hidden=true;
   stream.getVideoTracks()[0].addEventListener('ended',()=>{
     if(headStream===stream){cameraGuide=null;$('camera-guide-panel').hidden=true;drawCameraGuide();}
+    if(headStream===stream){cameraRegion=null;cameraRegionVisible=false;$('camera-region-toggle').disabled=true;$('camera-region-toggle').textContent='Hiện vùng calibration';$('camera-region-status').textContent='Camera đã ngắt.';drawCameraRegion();}
     if (headStream===stream) { headStream=null; headGeneration++; dropLive=false;dropRun++;clearDropDetection();$('drop-detect').textContent='Bật nhận diện lỗ';clearHalogenBoxes(); $('halogen-status').textContent=halogenEnabled?'YOLO halogen: chờ camera':'YOLO halogen: tắt'; cameraPoint=null; dropPoint=null; dropPointMode=false; $('drop-marker').hidden=true; $('drop-point-clear').disabled=true; $('drop-point-status').textContent='Camera đã ngắt; chọn lại điểm thả sau khi kết nối.';   $('head-compare').disabled=true; $('head-point-save').disabled=false; $('head-video').hidden=true; $('head').hidden=false; $('head-message').textContent='Camera đã ngắt.'; }
   });
   const devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');

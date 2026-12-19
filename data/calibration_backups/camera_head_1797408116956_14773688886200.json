@@ -1,0 +1,228 @@
+{
+  "points": [
+    {
+      "pixel": [
+        94.09252731360537,
+        156.08540387563735
+      ],
+      "raw_positions": {
+        "shoulder_pan": 1705,
+        "shoulder_lift": 2776,
+        "elbow_flex": 1472,
+        "wrist_flex": 2342,
+        "wrist_roll": 3101,
+        "gripper": 2057
+      },
+      "joint_degrees": {
+        "shoulder_pan": -36.395604395604394,
+        "shoulder_lift": 64.79120879120879,
+        "elbow_flex": -41.67032967032967,
+        "wrist_flex": 30.285714285714285,
+        "wrist_roll": 91.03296703296704
+      },
+      "tcp_xyz_m": [
+        0.34117453006526544,
+        0.21159069831926633,
+        -0.041907670801166724
+      ],
+      "gripper_frame_xyz_m": [
+        0.33757820196473265,
+        0.2101813362942937,
+        -0.03683124263996094
+      ],
+      "tcp_reference": "fixed_jaw_tip_candidate",
+      "tcp_offset_in_gripper_frame_m": [
+        0.001,
+        0,
+        0.0063
+      ],
+      "tcp_physically_verified_for_current_calibration": false,
+      "timestamp_ms": 1797401943352,
+      "role": "calibration"
+    },
+    {
+      "pixel": [
+        551.0320228898123,
+        155.0177882317677
+      ],
+      "raw_positions": {
+        "shoulder_pan": 2410,
+        "shoulder_lift": 2884,
+        "elbow_flex": 1470,
+        "wrist_flex": 2153,
+        "wrist_roll": 3101,
+        "gripper": 2057
+      },
+      "joint_degrees": {
+        "shoulder_pan": 25.582417582417584,
+        "shoulder_lift": 74.28571428571429,
+        "elbow_flex": -41.84615384615385,
+        "wrist_flex": 13.67032967032967,
+        "wrist_roll": 91.03296703296704
+      },
+      "tcp_xyz_m": [
+        0.37558969295705463,
+        -0.17128256926032487,
+        -0.06716618150923405
+      ],
+      "gripper_frame_xyz_m": [
+        0.37210168796565457,
+        -0.1685046302801175,
+        -0.06260472601759406
+      ],
+      "tcp_reference": "fixed_jaw_tip_candidate",
+      "tcp_offset_in_gripper_frame_m": [
+        0.001,
+        0,
+        0.0063
+      ],
+      "tcp_physically_verified_for_current_calibration": false,
+      "timestamp_ms": 1797401963142,
+      "role": "calibration"
+    },
+    {
+      "pixel": [
+        9.750891447903625,
+        474.2348820393127
+      ],
+      "raw_positions": {
+        "shoulder_pan": 1107,
+        "shoulder_lift": 2317,
+        "elbow_flex": 2503,
+        "wrist_flex": 1716,
+        "wrist_roll": 3100,
+        "gripper": 2057
+      },
+      "joint_degrees": {
+        "shoulder_pan": -88.96703296703296,
+        "shoulder_lift": 24.439560439560438,
+        "elbow_flex": 48.967032967032964,
+        "wrist_flex": -24.747252747252748,
+        "wrist_roll": 90.94505494505495
+      },
+      "tcp_xyz_m": [
+        0.052513842302268424,
+        0.25505294221983754,
+        -0.04461904694851
+      ],
+      "gripper_frame_xyz_m": [
+        0.05144000352394202,
+        0.25093436948723935,
+        -0.039867812485292975
+      ],
+      "tcp_reference": "fixed_jaw_tip_candidate",
+      "tcp_offset_in_gripper_frame_m": [
+        0.001,
+        0,
+        0.0063
+      ],
+      "tcp_physically_verified_for_current_calibration": false,
+      "timestamp_ms": 1797401982681,
+      "role": "calibration"
+    },
+    {
+      "pixel": [
+        631.1031961800355,
+        455.8718799323373
+      ],
+      "raw_positions": {
+        "shoulder_pan": 2915,
+        "shoulder_lift": 2351,
+        "elbow_flex": 2384,
+        "wrist_flex": 1915,
+        "wrist_roll": 3101,
+        "gripper": 2057
+      },
+      "joint_degrees": {
+        "shoulder_pan": 69.97802197802197,
+        "shoulder_lift": 27.428571428571427,
+        "elbow_flex": 38.505494505494504,
+        "wrist_flex": -7.252747252747253,
+        "wrist_roll": 91.03296703296704
+      },
+      "tcp_xyz_m": [
+        0.11687962849119109,
+        -0.24068463753076114,
+        -0.05887268892596135
+      ],
+      "gripper_frame_xyz_m": [
+        0.11670643770750953,
+        -0.23729020316108668,
+        -0.053474742996033886
+      ],
+      "tcp_reference": "fixed_jaw_tip_candidate",
+      "tcp_offset_in_gripper_frame_m": [
+        0.001,
+        0,
+        0.0063
+      ],
+      "tcp_physically_verified_for_current_calibration": false,
+      "timestamp_ms": 1797402007404,
+      "role": "calibration"
+    },
+    {
+      "pixel": [
+        325.7651220333178,
+        245.76511796068732
+      ],
+      "raw_positions": {
+        "shoulder_pan": 2068,
+        "shoulder_lift": 2229,
+        "elbow_flex": 2524,
+        "wrist_flex": 1937,
+        "wrist_roll": 3101,
+        "gripper": 2057
+      },
+      "joint_degrees": {
+        "shoulder_pan": -4.483516483516484,
+        "shoulder_lift": 16.703296703296704,
+        "elbow_flex": 50.81318681318681,
+        "wrist_flex": -5.318681318681318,
+        "wrist_roll": 91.03296703296704
+      },
+      "tcp_xyz_m": [
+        0.26198464994452114,
+        0.008391465438823766,
+        -0.05272937014059415
+      ],
+      "gripper_frame_xyz_m": [
+        0.2590040408375278,
+        0.009160274342312686,
+        -0.04714234031955108
+      ],
+      "tcp_reference": "fixed_jaw_tip_candidate",
+      "tcp_offset_in_gripper_frame_m": [
+        0.001,
+        0,
+        0.0063
+      ],
+      "tcp_physically_verified_for_current_calibration": false,
+      "timestamp_ms": 1797402022256,
+      "role": "validation"
+    }
+  ],
+  "width": 640,
+  "height": 480,
+  "candidate": {
+    "pixel_to_robot_xy": [
+      [
+        0.00008844151606158367,
+        -0.0009016965296815131,
+        0.48329135184198024
+      ],
+      [
+        -0.0008678118559350175,
+        -0.00005092097700556341,
+        0.30720713532209576
+      ],
+      [
+        0.00003523029288507338,
+        0.0001608541905568074,
+        1
+      ]
+    ],
+    "validation_error_mm": 14.725710427223209,
+    "tcp_z_spread_mm": 25.258510708067323,
+    "warning": "Candidate only: FK, TCP, table contact and camera calibration require independent verification."
+  }
+}

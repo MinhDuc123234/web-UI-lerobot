@@ -1,0 +1,46 @@
+{
+  "points": [
+    {
+      "pixel": [
+        492.385525014759,
+        186.14067024185323
+      ],
+      "raw_positions": {
+        "shoulder_pan": 2321,
+        "shoulder_lift": 2870,
+        "elbow_flex": 1188,
+        "wrist_flex": 2712,
+        "wrist_roll": 3070,
+        "gripper": 2077
+      },
+      "joint_degrees": {
+        "shoulder_pan": 18.505494505494507,
+        "shoulder_lift": 71.78021978021978,
+        "elbow_flex": -65.71428571428571,
+        "wrist_flex": 56.61538461538461,
+        "wrist_roll": 82.63736263736264
+      },
+      "tcp_xyz_m": [
+        0.373142098947934,
+        -0.1213566095584502,
+        -0.031570772437399745
+      ],
+      "gripper_frame_xyz_m": [
+        0.37086114537338194,
+        -0.11955522813686462,
+        -0.02589254421332276
+      ],
+      "tcp_reference": "fixed_jaw_tip_candidate",
+      "tcp_offset_in_gripper_frame_m": [
+        0.001,
+        0,
+        0.0063
+      ],
+      "tcp_physically_verified_for_current_calibration": false,
+      "timestamp_ms": 1797224671809,
+      "role": "calibration"
+    }
+  ],
+  "width": 640,
+  "height": 480
+}

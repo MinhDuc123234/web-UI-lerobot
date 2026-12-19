@@ -1,0 +1,8 @@
+{
+  "robot_id": "arm_new_right",
+  "profile_name": "tay_1797651451753",
+  "wrist_roll_raw": 3073,
+  "wrist_roll_degrees_at_recording": 95.16483516483517,
+  "calibration_sha256": "27a895fd20f3d146e034b7e667948f5665d4a180fdcb7bd6a19fa57c5388ff95",
+  "recorded_at": "2026-12-19T15:05:24.654629+07:00"
+}

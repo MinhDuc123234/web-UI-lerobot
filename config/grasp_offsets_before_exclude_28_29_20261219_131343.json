@@ -1,0 +1,455 @@
+{
+  "huong_dan": "Don vi mm theo anh camera head: phai va len la so duong. Moi o la offset tuyet doi; noi suy giua cac tam o. O 20-23 khong gap/tha. Gia tri ban dau lay tu cau hinh truoc day, can do va kiem tra thuc te.",
+  "cao_tcp_khi_gap_so_voi_ban_mm": 50.0,
+  "cao_tcp_khi_tha_so_voi_ban_mm": 130.0,
+  "o": {
+    "1": {
+      "gap": {
+        "phai_anh_mm": 30.0,
+        "len_anh_mm": 50.2,
+        "hieu_chinh_robot_x_mm": -24.4,
+        "hieu_chinh_robot_y_mm": 4.3
+      },
+      "tha_yolo": {
+        "phai_anh_mm": -10.0,
+        "len_anh_mm": -15.0
+      },
+      "tha_cham_tay": {
+        "phai_anh_mm": -4.0,
+        "len_anh_mm": 5.0
+      }
+    },
+    "2": {
+      "gap": {
+        "phai_anh_mm": 30.0,
+        "len_anh_mm": 50.2,
+        "hieu_chinh_robot_x_mm": -24.4,
+        "hieu_chinh_robot_y_mm": 4.3
+      },
+      "tha_yolo": {
+        "phai_anh_mm": -10.0,
+        "len_anh_mm": -15.0
+      },
+      "tha_cham_tay": {
+        "phai_anh_mm": -4.0,
+        "len_anh_mm": 5.0
+      }
+    },
+    "3": {
+      "gap": {
+        "phai_anh_mm": 30.0,
+        "len_anh_mm": 50.2,
+        "hieu_chinh_robot_x_mm": -24.4,
+        "hieu_chinh_robot_y_mm": 4.3
+      },
+      "tha_yolo": {
+        "phai_anh_mm": -10.0,
+        "len_anh_mm": -15.0
+      },
+      "tha_cham_tay": {
+        "phai_anh_mm": -4.0,
+        "len_anh_mm": 5.0
+      }
+    },
+    "4": {
+      "gap": {
+        "phai_anh_mm": 30.0,
+        "len_anh_mm": 50.2,
+        "hieu_chinh_robot_x_mm": -24.4,
+        "hieu_chinh_robot_y_mm": 4.3
+      },
+      "tha_yolo": {
+        "phai_anh_mm": -10.0,
+        "len_anh_mm": -15.0
+      },
+      "tha_cham_tay": {
+        "phai_anh_mm": -4.0,
+        "len_anh_mm": 5.0
+      }
+    },
+    "5": {
+      "gap": {
+        "phai_anh_mm": 17.0,
+        "len_anh_mm": 10.2,
+        "hieu_chinh_robot_x_mm": -24.4,
+        "hieu_chinh_robot_y_mm": 4.3
+      },
+      "tha_yolo": {
+        "phai_anh_mm": 15.0,
+        "len_anh_mm": 20.0
+      },
+      "tha_cham_tay": {
+        "phai_anh_mm": -4.0,
+        "len_anh_mm": 5.0
+      }
+    },
+    "6": {
+      "gap": {
+        "phai_anh_mm": 17.0,
+        "len_anh_mm": 10.2,
+        "hieu_chinh_robot_x_mm": -24.4,
+        "hieu_chinh_robot_y_mm": 4.3
+      },
+      "tha_yolo": {
+        "phai_anh_mm": 15.0,
+        "len_anh_mm": 20.0
+      },
+      "tha_cham_tay": {
+        "phai_anh_mm": -4.0,
+        "len_anh_mm": 5.0
+      }
+    },
+    "7": {
+      "gap": {
+        "phai_anh_mm": 17.0,
+        "len_anh_mm": 10.2,
+        "hieu_chinh_robot_x_mm": -24.4,
+        "hieu_chinh_robot_y_mm": 4.3
+      },
+      "tha_yolo": {
+        "phai_anh_mm": 15.0,
+        "len_anh_mm": 20.0
+      },
+      "tha_cham_tay": {
+        "phai_anh_mm": -4.0,
+        "len_anh_mm": 5.0
+      }
+    },
+    "8": {
+      "gap": {
+        "phai_anh_mm": 17.0,
+        "len_anh_mm": 10.2,
+        "hieu_chinh_robot_x_mm": -24.4,
+        "hieu_chinh_robot_y_mm": 4.3
+      },
+      "tha_yolo": {
+        "phai_anh_mm": 15.0,
+        "len_anh_mm": 20.0
+      },
+      "tha_cham_tay": {
+        "phai_anh_mm": -4.0,
+        "len_anh_mm": 5.0
+      }
+    },
+    "9": {
+      "gap": {
+        "phai_anh_mm": 30.0,
+        "len_anh_mm": 50.2,
+        "hieu_chinh_robot_x_mm": -24.4,
+        "hieu_chinh_robot_y_mm": 4.3
+      },
+      "tha_yolo": {
+        "phai_anh_mm": -10.0,
+        "len_anh_mm": -15.0
+      },
+      "tha_cham_tay": {
+        "phai_anh_mm": -4.0,
+        "len_anh_mm": 5.0
+      }
+    },
+    "10": {
+      "gap": {
+        "phai_anh_mm": 30.0,
+        "len_anh_mm": 50.2,
+        "hieu_chinh_robot_x_mm": -24.4,
+        "hieu_chinh_robot_y_mm": 4.3
+      },
+      "tha_yolo": {
+        "phai_anh_mm": -10.0,
+        "len_anh_mm": -15.0
+      },
+      "tha_cham_tay": {
+        "phai_anh_mm": -4.0,
+        "len_anh_mm": 5.0
+      }
+    },
+    "11": {
+      "gap": {
+        "phai_anh_mm": 30.0,
+        "len_anh_mm": 50.2,
+        "hieu_chinh_robot_x_mm": -24.4,
+        "hieu_chinh_robot_y_mm": 4.3
+      },
+      "tha_yolo": {
+        "phai_anh_mm": -10.0,
+        "len_anh_mm": -15.0
+      },
+      "tha_cham_tay": {
+        "phai_anh_mm": -4.0,
+        "len_anh_mm": 5.0
+      }
+    },
+    "12": {
+      "gap": {
+        "phai_anh_mm": 30.0,
+        "len_anh_mm": 50.2,
+        "hieu_chinh_robot_x_mm": -24.4,
+        "hieu_chinh_robot_y_mm": 4.3
+      },
+      "tha_yolo": {
+        "phai_anh_mm": -10.0,
+        "len_anh_mm": -15.0
+      },
+      "tha_cham_tay": {
+        "phai_anh_mm": -4.0,
+        "len_anh_mm": 5.0
+      }
+    },
+    "13": {
+      "gap": {
+        "phai_anh_mm": 17.0,
+        "len_anh_mm": 10.2,
+        "hieu_chinh_robot_x_mm": -24.4,
+        "hieu_chinh_robot_y_mm": 4.3
+      },
+      "tha_yolo": {
+        "phai_anh_mm": 15.0,
+        "len_anh_mm": 20.0
+      },
+      "tha_cham_tay": {
+        "phai_anh_mm": -4.0,
+        "len_anh_mm": 5.0
+      }
+    },
+    "14": {
+      "gap": {
+        "phai_anh_mm": 17.0,
+        "len_anh_mm": 10.2,
+        "hieu_chinh_robot_x_mm": -24.4,
+        "hieu_chinh_robot_y_mm": 4.3
+      },
+      "tha_yolo": {
+        "phai_anh_mm": 15.0,
+        "len_anh_mm": 20.0
+      },
+      "tha_cham_tay": {
+        "phai_anh_mm": -4.0,
+        "len_anh_mm": 5.0
+      }
+    },
+    "15": {
+      "gap": {
+        "phai_anh_mm": 17.0,
+        "len_anh_mm": 10.2,
+        "hieu_chinh_robot_x_mm": -24.4,
+        "hieu_chinh_robot_y_mm": 4.3
+      },
+      "tha_yolo": {
+        "phai_anh_mm": 15.0,
+        "len_anh_mm": 20.0
+      },
+      "tha_cham_tay": {
+        "phai_anh_mm": -4.0,
+        "len_anh_mm": 5.0
+      }
+    },
+    "16": {
+      "gap": {
+        "phai_anh_mm": 17.0,
+        "len_anh_mm": 10.2,
+        "hieu_chinh_robot_x_mm": -24.4,
+        "hieu_chinh_robot_y_mm": 4.3
+      },
+      "tha_yolo": {
+        "phai_anh_mm": 15.0,
+        "len_anh_mm": 20.0
+      },
+      "tha_cham_tay": {
+        "phai_anh_mm": -4.0,
+        "len_anh_mm": 5.0
+      }
+    },
+    "17": {
+      "gap": {
+        "phai_anh_mm": 30.0,
+        "len_anh_mm": 50.2,
+        "hieu_chinh_robot_x_mm": -24.4,
+        "hieu_chinh_robot_y_mm": 4.3
+      },
+      "tha_yolo": {
+        "phai_anh_mm": -10.0,
+        "len_anh_mm": -15.0
+      },
+      "tha_cham_tay": {
+        "phai_anh_mm": -4.0,
+        "len_anh_mm": 5.0
+      }
+    },
+    "18": {
+      "gap": {
+        "phai_anh_mm": 30.0,
+        "len_anh_mm": 50.2,
+        "hieu_chinh_robot_x_mm": -24.4,
+        "hieu_chinh_robot_y_mm": 4.3
+      },
+      "tha_yolo": {
+        "phai_anh_mm": -10.0,
+        "len_anh_mm": -15.0
+      },
+      "tha_cham_tay": {
+        "phai_anh_mm": -4.0,
+        "len_anh_mm": 5.0
+      }
+    },
+    "19": {
+      "gap": {
+        "phai_anh_mm": 30.0,
+        "len_anh_mm": 50.2,
+        "hieu_chinh_robot_x_mm": -24.4,
+        "hieu_chinh_robot_y_mm": 4.3
+      },
+      "tha_yolo": {
+        "phai_anh_mm": -10.0,
+        "len_anh_mm": -15.0
+      },
+      "tha_cham_tay": {
+        "phai_anh_mm": -4.0,
+        "len_anh_mm": 5.0
+      }
+    },
+    "24": {
+      "gap": {
+        "phai_anh_mm": 17.0,
+        "len_anh_mm": 10.2,
+        "hieu_chinh_robot_x_mm": -24.4,
+        "hieu_chinh_robot_y_mm": 4.3
+      },
+      "tha_yolo": {
+        "phai_anh_mm": 15.0,
+        "len_anh_mm": 20.0
+      },
+      "tha_cham_tay": {
+        "phai_anh_mm": -4.0,
+        "len_anh_mm": 5.0
+      }
+    },
+    "25": {
+      "gap": {
+        "phai_anh_mm": 30.0,
+        "len_anh_mm": 50.2,
+        "hieu_chinh_robot_x_mm": -24.4,
+        "hieu_chinh_robot_y_mm": 4.3
+      },
+      "tha_yolo": {
+        "phai_anh_mm": -10.0,
+        "len_anh_mm": -15.0
+      },
+      "tha_cham_tay": {
+        "phai_anh_mm": -4.0,
+        "len_anh_mm": 5.0
+      }
+    },
+    "26": {
+      "gap": {
+        "phai_anh_mm": 30.0,
+        "len_anh_mm": 50.2,
+        "hieu_chinh_robot_x_mm": -24.4,
+        "hieu_chinh_robot_y_mm": 4.3
+      },
+      "tha_yolo": {
+        "phai_anh_mm": -10.0,
+        "len_anh_mm": -15.0
+      },
+      "tha_cham_tay": {
+        "phai_anh_mm": -4.0,
+        "len_anh_mm": 5.0
+      }
+    },
+    "27": {
+      "gap": {
+        "phai_anh_mm": 30.0,
+        "len_anh_mm": 50.2,
+        "hieu_chinh_robot_x_mm": -24.4,
+        "hieu_chinh_robot_y_mm": 4.3
+      },
+      "tha_yolo": {
+        "phai_anh_mm": -10.0,
+        "len_anh_mm": -15.0
+      },
+      "tha_cham_tay": {
+        "phai_anh_mm": -4.0,
+        "len_anh_mm": 5.0
+      }
+    },
+    "28": {
+      "gap": {
+        "phai_anh_mm": 30.0,
+        "len_anh_mm": 50.2,
+        "hieu_chinh_robot_x_mm": -24.4,
+        "hieu_chinh_robot_y_mm": 4.3
+      },
+      "tha_yolo": {
+        "phai_anh_mm": -10.0,
+        "len_anh_mm": -15.0
+      },
+      "tha_cham_tay": {
+        "phai_anh_mm": -4.0,
+        "len_anh_mm": 5.0
+      }
+    },
+    "29": {
+      "gap": {
+        "phai_anh_mm": 17.0,
+        "len_anh_mm": 10.2,
+        "hieu_chinh_robot_x_mm": -24.4,
+        "hieu_chinh_robot_y_mm": 4.3
+      },
+      "tha_yolo": {
+        "phai_anh_mm": 15.0,
+        "len_anh_mm": 20.0
+      },
+      "tha_cham_tay": {
+        "phai_anh_mm": -4.0,
+        "len_anh_mm": 5.0
+      }
+    },
+    "30": {
+      "gap": {
+        "phai_anh_mm": 17.0,
+        "len_anh_mm": 10.2,
+        "hieu_chinh_robot_x_mm": -24.4,
+        "hieu_chinh_robot_y_mm": 4.3
+      },
+      "tha_yolo": {
+        "phai_anh_mm": 15.0,
+        "len_anh_mm": 20.0
+      },
+      "tha_cham_tay": {
+        "phai_anh_mm": -4.0,
+        "len_anh_mm": 5.0
+      }
+    },
+    "31": {
+      "gap": {
+        "phai_anh_mm": 17.0,
+        "len_anh_mm": 10.2,
+        "hieu_chinh_robot_x_mm": -24.4,
+        "hieu_chinh_robot_y_mm": 4.3
+      },
+      "tha_yolo": {
+        "phai_anh_mm": 15.0,
+        "len_anh_mm": 20.0
+      },
+      "tha_cham_tay": {
+        "phai_anh_mm": -4.0,
+        "len_anh_mm": 5.0
+      }
+    },
+    "32": {
+      "gap": {
+        "phai_anh_mm": 17.0,
+        "len_anh_mm": 10.2,
+        "hieu_chinh_robot_x_mm": -24.4,
+        "hieu_chinh_robot_y_mm": 4.3
+      },
+      "tha_yolo": {
+        "phai_anh_mm": 15.0,
+        "len_anh_mm": 20.0
+      },
+      "tha_cham_tay": {
+        "phai_anh_mm": -4.0,
+        "len_anh_mm": 5.0
+      }
+    }
+  }
+}

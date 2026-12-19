@@ -1,0 +1,12 @@
+{
+  "robot_id": "arm_new_right",
+  "profile_name": "tay_1797651451753",
+  "raw_positions": {
+    "shoulder_pan": 1961,
+    "shoulder_lift": 982,
+    "elbow_flex": 2943,
+    "wrist_flex": 2906,
+    "wrist_roll": 2944,
+    "gripper": 1547
+  }
+}

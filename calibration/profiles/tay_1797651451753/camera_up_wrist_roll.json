@@ -1,0 +1,16 @@
+{
+  "robot_id": "arm_new_right",
+  "profile_name": "tay_1797651451753",
+  "wrist_roll_raw": 3074,
+  "wrist_roll_degrees_at_recording": 95.25274725274726,
+  "reference_raw_positions": {
+    "shoulder_pan": 2189,
+    "shoulder_lift": 956,
+    "elbow_flex": 2938,
+    "wrist_flex": 2903,
+    "wrist_roll": 3074,
+    "gripper": 1542
+  },
+  "calibration_sha256": "27a895fd20f3d146e034b7e667948f5665d4a180fdcb7bd6a19fa57c5388ff95",
+  "recorded_at": "2026-12-19T15:11:25.195537+07:00"
+}

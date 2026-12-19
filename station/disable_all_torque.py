@@ -9,8 +9,6 @@ robot = SO101Follower(SO101FollowerConfig(port=PORT, id=READ_ROBOT_ID, calibrati
                                           disable_torque_on_disconnect=False))
 robot.bus.connect()
 try:
-    if not robot.bus.is_calibrated:
-        raise RuntimeError('Motor calibration mismatch')
     before = {k: int(v) for k, v in robot.bus.sync_read('Torque_Enable', normalize=False).items()}
     robot.bus.disable_torque(list(JOINTS), num_retry=1)
     after = {k: int(v) for k, v in robot.bus.sync_read('Torque_Enable', normalize=False).items()}

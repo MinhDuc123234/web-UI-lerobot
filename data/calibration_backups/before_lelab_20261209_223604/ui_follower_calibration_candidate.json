@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "robot_id": "follower_com7",
+  "status": "saved_local_json_not_applied",
+  "created_at": "2026-12-09T10:00:15.501Z",
+  "note": "Raw range captures only; not applied to servo or active LeRobot calibration.",
+  "joints": {
+    "wrist_flex": {
+      "id": 4,
+      "min": {
+        "raw": 802,
+        "timestamp_ms": 1796810415336.87
+      },
+      "max": {
+        "raw": 3157,
+        "timestamp_ms": 1796810435958.7861
+      }
+    },
+    "wrist_roll": {
+      "id": 5,
+      "min": {
+        "raw": 376,
+        "timestamp_ms": 1796810492501.8198
+      },
+      "max": {
+        "raw": 3824,
+        "timestamp_ms": 1796810501075.2751
+      }
+    },
+    "shoulder_pan": {
+      "id": 1,
+      "min": {
+        "raw": 598,
+        "timestamp_ms": 1796810542317.383
+      },
+      "max": {
+        "raw": 3340,
+        "timestamp_ms": 1796810514958.983
+      }
+    },
+    "shoulder_lift": {
+      "id": 2,
+      "min": {
+        "raw": 797,
+        "timestamp_ms": 1796810556813.8271
+      },
+      "max": {
+        "raw": 3187,
+        "timestamp_ms": 1796810565592.2192
+      }
+    },
+    "elbow_flex": {
+      "id": 3,
+      "min": {
+        "raw": 998,
+        "timestamp_ms": 1796810581315.894
+      },
+      "max": {
+        "raw": 3195,
+        "timestamp_ms": 1796810589890.2947
+      }
+    },
+    "gripper": {
+      "id": 6,
+      "min": {
+        "raw": 1658,
+        "timestamp_ms": 1796810612138.909
+      },
+      "max": {
+        "raw": 3080,
+        "timestamp_ms": 1796810604993.344
+      }
+    }
+  },
+  "updated_at": "2026-12-09T10:03:32.161Z",
+  "saved_updated_at": "2026-12-09T10:03:32.161Z"
+}

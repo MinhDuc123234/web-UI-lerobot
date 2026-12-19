@@ -9,6 +9,8 @@
     .camera {aspect-ratio:4/3} .camera img, .camera video {object-fit:contain;width:100%;height:100%}
     .camera-layout .panel {padding:18px;border-radius:8px}
     .camera-layout h2 {font-size:13px;margin-bottom:12px}
+    .camera-cell-status {display:grid;gap:4px;margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;color:#c7ece2;font:500 13px var(--sans);line-height:1.5;overflow-wrap:anywhere}
+    .camera-cell-status small {color:#aebbc7}
     .camera-layout .panel button, .camera-layout .panel button.small-control {display:inline-flex;align-items:center;justify-content:center;width:auto;min-height:44px;padding:10px 14px;font:600 14px var(--sans);letter-spacing:0;border-radius:6px}
     .camera-layout .panel button.stop {display:flex;width:100%;min-height:48px}
     .camera-controls,.control-row {display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -22,10 +24,10 @@
     .camera video:not([hidden]) ~ figcaption {display:none}
     .camera [hidden] {display:none !important}
     #head-detections, #drop-detections {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-    #camera-guide-overlay {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+    #camera-guide-overlay, #camera-region-overlay {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
     .guide-table {width:100%;border-collapse:collapse;margin-top:10px;text-align:left}
     .guide-table th,.guide-table td {padding:5px;border-bottom:1px solid var(--line)}
-    .guide-table tr[data-state="done"] {color:#7bdd91} .guide-table tr[data-state="active"] {color:#ffd36d}
+    .guide-table tr[data-state="done"] {color:#7bdd91} .guide-table tr[data-state="active"] {color:#ffd36d} .guide-table tr[data-state="warning"] {color:#ff9a83}
     .camera-midline {position:absolute;left:50%;top:0;bottom:0;border-left:1px dashed rgba(255,255,255,.65);pointer-events:none}
     #calibration-marker {position:absolute;color:#f44;font-size:24px;pointer-events:none;transform:translate(-50%,-50%)}
     #drop-marker {position:absolute;color:#43d9ff;font-size:30px;font-weight:700;line-height:1;pointer-events:none;transform:translate(-50%,-50%);text-shadow:0 0 4px #00131a}
@@ -48,7 +50,8 @@
   <main class="camera-layout">
     <div class="camera-column">
       <section class="panel"><h2>CAMERA HEAD <span class="right" id="head-status">OFF</span></h2>
-        <figure class="camera"><img id="head" alt="Camera head"><video id="head-video" autoplay playsinline muted hidden></video><figcaption>KHÔNG CÓ TÍN HIỆU</figcaption><canvas id="head-detections" aria-hidden="true"></canvas><canvas id="drop-detections" aria-hidden="true"></canvas><canvas id="camera-guide-overlay" aria-hidden="true"></canvas><span class="camera-midline" aria-hidden="true"></span><span id="calibration-marker" hidden>+</span><span id="drop-marker" hidden>×</span></figure>
+        <div class="camera-cell-status" aria-live="polite"><div id="object-cell-status">Object: chờ camera và calibration.</div><div id="hole-cell-status">Lỗ: chờ camera và calibration.</div><small>Thứ tự trong bảng: từ trái sang phải.</small></div>
+        <figure class="camera"><img id="head" alt="Camera head"><video id="head-video" autoplay playsinline muted hidden></video><figcaption>KHÔNG CÓ TÍN HIỆU</figcaption><canvas id="camera-region-overlay" aria-hidden="true"></canvas><canvas id="head-detections" aria-hidden="true"></canvas><canvas id="drop-detections" aria-hidden="true"></canvas><canvas id="camera-guide-overlay" aria-hidden="true"></canvas><span id="calibration-marker" hidden>+</span><span id="drop-marker" hidden>×</span></figure>
         <div class="camera-controls"><button id="head-connect" type="button">Kết nối camera</button><select id="head-device" aria-label="Chọn camera head" hidden></select></div>
         <span class="control-message" id="head-message" role="status"></span>
       </section>
@@ -58,7 +61,7 @@
         <div class="control-group"><h3>Kết nối robot</h3><button id="robot-identify" type="button">Kiểm tra cổng robot</button><span class="control-message" id="robot-port-status" role="status">Kiểm tra dây USB robot nếu không kết nối được.</span></div>
         <div class="control-group"><h3>Nhận diện và gắp</h3><div id="halogen-status" role="status">YOLO halogen: chờ camera</div><div class="control-row"><button id="halogen-toggle" type="button" aria-pressed="true">Tắt YOLO</button><button id="head-yolo-grasp" type="button" disabled>Gắp vật YOLO</button></div><span class="control-message" id="head-target-status" role="status"></span><div class="control-row"><label>Số điểm thả <input id="drop-count" type="number" min="1" step="1" value="1" style="width:70px"></label><button id="drop-point-select" type="button">Chọn điểm thả</button><button id="drop-point-clear" type="button" disabled>Xóa điểm thả</button></div><div class="control-row"><button id="batch-grasp" type="button">Gắp theo thứ tự</button></div><span class="control-message" id="drop-point-status" role="status">Chưa chọn điểm thả.</span></div>
         <div class="control-group"><h3>Model nhận diện điểm thả</h3><input id="drop-model-file" type="file" accept=".pt"><div class="control-row"><button id="drop-model-load" type="button">Nạp model .pt</button><button id="drop-detect" type="button">Bật nhận diện lỗ</button></div><span class="control-message" id="drop-model-status" role="status">Chưa nạp model điểm thả.</span></div>
-        <div class="control-group"><h3>Điểm camera</h3><div class="control-row"><button id="head-point-save" type="button">Ghi điểm camera</button><button id="head-point-reset" type="button">Reset điểm camera</button><button id="head-compare" type="button" disabled>Kiểm tra ngàm / camera</button></div><div id="camera-guide-panel" hidden><p class="control-message" id="camera-guide-instructions">Các dấu X là gợi ý. Đặt đầu ngàm chạm bàn tại vị trí vừa thấy rõ vừa với tới, bấm đúng đầu ngàm trên ảnh rồi nhấn Ghi điểm camera. Giữ các điểm cùng mặt phẳng; điểm 5 dùng kiểm tra.</p><table class="guide-table"><thead><tr><th>Điểm</th><th>Vị trí gợi ý trên ảnh</th><th>Trạng thái</th></tr></thead><tbody id="camera-guide-rows"></tbody></table><button id="camera-guide-close" type="button">Đóng hướng dẫn</button></div><span class="control-message" id="head-point-status">Bấm Ghi điểm camera để mở hướng dẫn.</span><span class="control-message" id="head-compare-status" role="status"></span></div>
+        <div class="control-group"><h3>Điểm camera</h3><div class="control-row"><button id="head-point-save" type="button">Ghi điểm camera</button><button id="head-point-reset" type="button">Reset điểm camera</button><button id="head-compare" type="button" disabled>Kiểm tra ngàm / camera</button><button id="camera-region-toggle" type="button" disabled>Hiện vùng calibration</button></div><span class="control-message" id="camera-region-status" role="status"></span><div id="camera-guide-panel" hidden><p class="control-message" id="camera-guide-instructions">Các dấu X là gợi ý. Đặt đầu ngàm chạm bàn tại vị trí vừa thấy rõ vừa với tới, bấm đúng đầu ngàm trên ảnh rồi nhấn Ghi điểm camera. Giữ các điểm cùng mặt phẳng; điểm 5 dùng kiểm tra. Chọn Ghi lại để thay một điểm đã ghi.</p><div class="control-row"><button id="camera-roll-read" type="button">&#272;&#7885;c g&#243;c ng&#224;m hi&#7879;n t&#7841;i</button></div><span id="camera-roll-status" class="control-message" role="status">B&#7845;m &#273;&#7885;c g&#243;c &#273;&#7875; ki&#7875;m tra wrist_roll.</span><table class="guide-table"><thead><tr><th>Điểm</th><th>Vị trí gợi ý trên ảnh</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="camera-guide-rows"></tbody></table><button id="camera-guide-close" type="button">Đóng hướng dẫn</button></div><span class="control-message" id="head-point-status">Bấm Ghi điểm camera để mở hướng dẫn.</span><span class="control-message" id="head-compare-status" role="status"></span></div>
       </section>
       <section class="panel"><button id="cmd-stop" class="stop" type="button">DỪNG ROBOT</button>
         <button id="cmd-release" class="stop" type="button">DỪNG VÀ THẢ TORQUE</button>

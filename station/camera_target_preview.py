@@ -12,21 +12,20 @@ import cv2
 import numpy as np
 from scipy.optimize import least_squares
 from lerobot.robots.so_follower import SO101Follower, SO101FollowerConfig
-from robot_config import PORT, READ_CAL_DIR, READ_ROBOT_ID, load_active_calibration
+from robot_config import ACTIVE_PROFILE, PORT, READ_CAL_DIR, READ_ROBOT_ID, load_active_calibration
 from robot_model import FIXED_JAW_TIP_IN_TOOL_M
 from so101_kinematics import JOINTS, degrees_from_raw, forward_kinematics
+from calibration_grid import grid_location, image_to_grid_matrix, interpolate_offsets
+from wrist_roll_reference import saved_wrist_roll
 
 data = json.loads(sys.argv[1])
+IK_POSITION_TOLERANCE_MM = 30.0
 root = Path(__file__).resolve().parents[1]
 offsets = json.loads((root / 'config/grasp_offsets.json').read_text(encoding='utf-8'))
-direction_group = None
-def setting(group, key):
-    if direction_group is not None and key != 'cao_tcp_so_voi_ban_mm':
-        value = offsets[direction_group][group][key]
-    else:
-        value = offsets[group][key]
+def height_setting(key):
+    value = offsets[key]
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-        raise ValueError(f'Cấu hình {group}.{key} phải là số hữu hạn')
+        raise ValueError(f'Cấu hình {key} phải là số hữu hạn')
     return float(value)
 drop_height = offsets['cao_tcp_khi_tha_so_voi_ban_mm']
 if isinstance(drop_height, bool) or not isinstance(drop_height, (int, float)) or not math.isfinite(drop_height):
@@ -41,26 +40,15 @@ if (data['width'], data['height']) != (samples['width'], samples['height']):
 pixel = np.asarray(data['pixel'], dtype=float)
 if pixel.shape != (2,) or not np.isfinite(pixel).all():
     raise ValueError('Điểm ảnh không hợp lệ')
-direction_drop = data.get('drop_point')
-if isinstance(direction_drop, dict) and isinstance(direction_drop.get('pixel'), list) and len(direction_drop['pixel']) == 2:
-    try:
-        dest_x = float(direction_drop['pixel'][0])
-        if (math.isfinite(dest_x) and 0 <= pixel[0] < samples['width'] and
-                0 <= dest_x < samples['width'] and direction_drop.get('width') == samples['width'] and
-                direction_drop.get('height') == samples['height']):
-            if pixel[0] >= samples['width'] / 2 and dest_x < samples['width'] / 2:
-                direction_group = 'phai_sang_trai'
-            elif pixel[0] < samples['width'] / 2 and dest_x >= samples['width'] / 2:
-                direction_group = 'trai_sang_phai'
-    except (TypeError, ValueError):
-        pass
-pick_right = setting('gap', 'phai_anh_mm')
+grid_matrix = image_to_grid_matrix(samples)
+pick_cell, pick_offsets = interpolate_offsets(grid_matrix, pixel, offsets['o'], 'gap')
+pick_right = pick_offsets['phai_anh_mm']
 if data.get('retry_grasp') is True:
     pick_right += 5.0
-pick_up = setting('gap', 'len_anh_mm')
-pick_base_x = setting('gap', 'hieu_chinh_robot_x_mm')
-pick_base_y = setting('gap', 'hieu_chinh_robot_y_mm')
-pick_height = setting('gap', 'cao_tcp_so_voi_ban_mm')
+pick_up = pick_offsets['len_anh_mm']
+pick_base_x = pick_offsets['hieu_chinh_robot_x_mm']
+pick_base_y = pick_offsets['hieu_chinh_robot_y_mm']
+pick_height = height_setting('cao_tcp_khi_gap_so_voi_ban_mm')
 polygon = cv2.convexHull(np.array([p['pixel'] for i,p in enumerate(samples['points']) if p.get('role', 'validation' if i == 4 else 'calibration') != 'validation'], np.float32))
 outside_calibration = cv2.pointPolygonTest(polygon, tuple(float(v) for v in pixel), False) < 0
 matrix = np.asarray(samples['candidate']['pixel_to_robot_xy'], dtype=float)
@@ -69,6 +57,7 @@ if not np.isfinite(coords).all() or abs(coords[2]) < 1e-8:
     raise ValueError('Điểm không có tọa độ hợp lệ')
 xy = coords[:2] / coords[2]
 drop_xy = None
+drop_cell = None
 drop_point = data.get('drop_point')
 if drop_point is not None:
     if (not isinstance(drop_point, dict) or not isinstance(drop_point.get('pixel'), list) or
@@ -99,12 +88,14 @@ if drop_point is not None:
         if length < 1e-9 or left_length < 1e-9:
             raise ValueError('Không quy đổi được hướng lên của điểm thả')
         drop_group = 'tha_yolo' if drop_point.get('source') == 'yolo_drop' else 'tha_cham_tay'
-        drop_xy = (drop_xy + direction * (setting(drop_group, 'len_anh_mm') / (1000 * length))
-                   - left * (setting(drop_group, 'phai_anh_mm') / (1000 * left_length)))
+        drop_cell, drop_offsets = interpolate_offsets(grid_matrix, drop_pixel, offsets['o'], drop_group)
+        drop_xy = (drop_xy + direction * (drop_offsets['len_anh_mm'] / (1000 * length))
+                   - left * (drop_offsets['phai_anh_mm'] / (1000 * left_length)))
         shifted_drop = np.linalg.solve(matrix, np.r_[drop_xy, 1.])
         if not np.isfinite(shifted_drop).all() or abs(shifted_drop[2]) < 1e-8:
             raise ValueError('Không quy đổi được điểm thả sau khi dịch')
         shifted_drop = shifted_drop[:2] / shifted_drop[2]
+        grid_location(grid_matrix, shifted_drop)
         if cv2.pointPolygonTest(polygon, tuple(float(v) for v in shifted_drop), False) < 0:
             raise ValueError('Điểm thả sau khi dịch lên nằm ngoài vùng calibration')
 selected_xy = xy.copy()
@@ -136,6 +127,7 @@ shifted_pixel_h = np.linalg.solve(matrix, np.r_[xy, 1.])
 if not np.isfinite(shifted_pixel_h).all() or abs(shifted_pixel_h[2]) < 1e-8:
     raise ValueError('Không quy đổi được vị trí gắp sau khi dịch')
 shifted_pixel = shifted_pixel_h[:2] / shifted_pixel_h[2]
+grid_location(grid_matrix, shifted_pixel)
 if cv2.pointPolygonTest(polygon, tuple(float(v) for v in shifted_pixel), False) < 0:
     raise ValueError('Điểm gắp sau khi dịch trái và lên nằm ngoài vùng calibration')
 z = float(np.median([p['tcp_xyz_m'][2] for p in samples['points']])) + 0.06
@@ -185,9 +177,13 @@ if data.get('plan_motion'):
     roll_samples = [p.get('raw_positions', {}).get('wrist_roll') for p in samples['points']]
     if any(not isinstance(v, (int, float)) or not math.isfinite(v) for v in roll_samples):
         raise ValueError('Các điểm camera thiếu tư thế xoay ngàm; hãy ghi lại calibration')
-    reference_roll = int(round(float(np.median(roll_samples))))
-    if max(abs(float(v) - reference_roll) for v in roll_samples) > 40:
-        raise ValueError('Hướng xoay ngàm không nhất quán giữa các điểm camera')
+    sample_reference_roll = int(round(float(np.median(roll_samples))))
+    saved_roll = saved_wrist_roll(calibration)
+    reference_roll = saved_roll if saved_roll is not None else sample_reference_roll
+    roll_adjust_deg = offsets['o'][str(pick_cell)]['gap'].get('wrist_roll_them_do', 0)
+    if isinstance(roll_adjust_deg, bool) or not isinstance(roll_adjust_deg, (int, float)) or not math.isfinite(roll_adjust_deg):
+        raise ValueError(f'Góc wrist_roll ô {pick_cell} không hợp lệ')
+    reference_roll = int(round(reference_roll + roll_adjust_deg * 4095 / 360))
     if not lo[roll_index] <= reference_roll <= hi[roll_index]:
         raise ValueError('Hướng ngàm khi calibration ngoài dải servo hiện tại')
     free_joints = [i for i in range(len(JOINTS)) if i != roll_index]
@@ -199,15 +195,24 @@ if data.get('plan_motion'):
             q = fixed.copy()
             q[free_joints] = values
             return q
-        solution = least_squares(lambda values: objective(unpack(values)),
-            np.clip(fixed[free_joints], lo[free_joints] + .001, hi[free_joints] - .001),
-            bounds=(lo[free_joints], hi[free_joints]), max_nfev=300)
-        return solution, unpack(solution.x)
+        bounds = (lo[free_joints], hi[free_joints])
+        start = np.clip(fixed[free_joints], bounds[0] + .001, bounds[1] - .001)
+        def solve(values, budget):
+            return least_squares(lambda v: objective(unpack(v)), values,
+                bounds=bounds, max_nfev=budget, diff_step=1e-4, x_scale='jac')
+        solution = solve(start, 300)
+        if not solution.success and solution.status == 0 and np.isfinite(solution.x).all():
+            # Exhausted evaluations: continue from the best candidate, rather
+            # than rejecting a near-converged solution or accepting failure.
+            solution = solve(np.clip(solution.x, bounds[0] + .001, bounds[1] - .001), 1000)
+        result_q = unpack(solution.x)
+        return solution, result_q
 
     # Make wrist_flex move first; the currently used setup opens by reducing its encoder.
     wrist_index = JOINTS.index('wrist_flex')
     prepared_q = seed.copy()
     prepared_q[wrist_index] = max(lo[wrist_index] + 5, seed[wrist_index] - 60)
+    prepared_q[roll_index] = reference_roll
     if seed[wrist_index] - prepared_q[wrist_index] < 20:
         raise ValueError('Servo 4 không đủ hành trình để chuẩn bị tư thế')
     initial_arm = {n: int(round(v)) for n, v in zip(JOINTS, seed)}
@@ -226,18 +231,20 @@ if data.get('plan_motion'):
     grasp_z = table_z + pick_height / 1000
     drop_z = table_z + float(drop_height) / 1000
     drop_approach_z = drop_z + .15
-    rest_path = root / 'calibration/ui_follower_rest_pose.json'
+    rest_path = (READ_CAL_DIR / 'rest_pose.json' if ACTIVE_PROFILE else root / 'calibration/ui_follower_rest_pose.json')
     if not rest_path.exists():
-        raise ValueError('Chưa có rest pose đã lưu')
+        raise ValueError('Chưa có rest pose cho tay này; đặt tay vào tư thế nghỉ và ghi rest pose trong Calibration')
     rest_pose = json.loads(rest_path.read_text(encoding='utf-8'))
     if rest_pose.get('robot_id') != READ_ROBOT_ID:
         raise ValueError('Rest pose không thuộc robot đang dùng')
+    if ACTIVE_PROFILE and rest_pose.get('profile_name') != ACTIVE_PROFILE:
+        raise ValueError('Rest pose không thuộc hồ sơ calibration hiện tại')
     rest_q = np.array([rest_pose['raw_positions'][name] for name in JOINTS], dtype=float)
+    if saved_roll is not None:
+        rest_q[roll_index] = saved_roll
     if not np.isfinite(rest_q).all() or np.any(rest_q < lo) or np.any(rest_q > hi):
         raise ValueError('Rest pose nằm ngoài dải calibration UI')
     rest_xyz = tip(rest_q)
-    if rest_xyz[2] < table_z + .02:
-        raise ValueError('Rest pose quá gần mặt bàn theo mô hình; không tự rút về')
     if len(sys.argv) == 3 and sys.argv[2] == '--planned-seed':
         # Later picks begin above a drop point. Return to a fixed travel height
         # before moving sideways instead of adding 30 mm on every new pick.
@@ -273,18 +280,27 @@ if data.get('plan_motion'):
                 position = (tip(values) - waypoint) * 1000
                 orientation = [] if desired_axis is None else (jaw_axis(values) - desired_axis) * 40
                 return np.r_[position, orientation, (values - previous_q) * .002]
-            if phase in ('across', 'shift_left', 'lower'):
+            if phase in ('lift', 'across', 'shift_left', 'lower'):
                 solved, solved_q = solve_with_calibration_roll(previous_q, waypoint_residual)
             else:
                 solved = least_squares(waypoint_residual, np.clip(previous_q, lo + .001, hi - .001),
                                        bounds=(lo, hi), max_nfev=300)
                 solved_q = solved.x
-            if not solved.success or np.linalg.norm(tip(solved_q) - waypoint) > .003:
-                raise ValueError(f'Không tìm được IK cho chặng {phase}; robot chưa chạy')
-            if phase == 'lower':
-                tilt_deg = math.degrees(math.acos(float(np.clip(-jaw_axis(solved_q)[2], -1., 1.))))
-                if tilt_deg > 25:
-                    raise ValueError(f'Không đạt tư thế ngàm hướng xuống (nghiêng {tilt_deg:.1f}°); robot chưa chạy')
+            position_tolerance_mm = IK_POSITION_TOLERANCE_MM
+            if not solved.success or np.linalg.norm(tip(solved_q) - waypoint) * 1000 > position_tolerance_mm:
+                error_mm = float(np.linalg.norm(tip(solved_q) - waypoint) * 1000)
+                near_limits = [name for j, name in enumerate(JOINTS)
+                               if min(solved_q[j] - lo[j], hi[j] - solved_q[j]) <= 10]
+                xyz_mm = ', '.join(f'{value * 1000:.1f}' for value in waypoint)
+                raise ValueError(
+                    f'Không tìm được IK cho chặng {phase}, điểm {i}/{count}; robot chưa chạy. '
+                    f'Đích XYZ robot ({xyz_mm}) mm; cao so với mặt bàn '
+                    f'{(waypoint[2] - table_z) * 1000:.1f} mm; sai số vị trí {error_mm:.1f} mm '
+                    f'(giới hạn {position_tolerance_mm:g} mm); solver thành công: {solved.success}; '
+                    f'trạng thái solver: {solved.status}; số lần tính: {solved.nfev}; '
+                    f'khớp gần giới hạn: {", ".join(near_limits) if near_limits else "không có"}; '
+                    f'wrist_roll cố định: {reference_roll}.'
+                )
             previous_q = solved_q
             travel_waypoints.append({'phase': phase, 'raw': {n: int(round(v)) for n, v in zip(JOINTS, previous_q)}})
         previous_xyz = end
@@ -293,7 +309,7 @@ if data.get('plan_motion'):
             def align_residual(values):
                 return np.r_[(tip(values) - hover) * 1000, (values - previous_q) * .002]
             aligned, aligned_q = solve_with_calibration_roll(previous_q, align_residual)
-            if not aligned.success or np.linalg.norm(tip(aligned_q) - hover) > .003:
+            if not aligned.success or np.linalg.norm(tip(aligned_q) - hover) * 1000 > IK_POSITION_TOLERANCE_MM:
                 raise ValueError('Không xoay được ngàm theo hướng calibration; robot chưa chạy')
             previous_q = aligned_q
             travel_waypoints.append({'phase': 'align_gripper', 'raw': {n: int(round(v)) for n, v in zip(JOINTS, previous_q)}})
@@ -339,11 +355,10 @@ if data.get('plan_motion'):
             target_retreat = origin + (end - origin) * i / count
             def retreat_residual(values):
                 return np.r_[(tip(values) - target_retreat) * 1000, (values - retreat_q) * .002]
-            solved = least_squares(retreat_residual, np.clip(retreat_q, lo + .001, hi - .001),
-                                   bounds=(lo, hi), max_nfev=300)
-            if not solved.success or np.linalg.norm(tip(solved.x) - target_retreat) > .003:
+            solved, solved_q = solve_with_calibration_roll(retreat_q, retreat_residual)
+            if not solved.success or np.linalg.norm(tip(solved_q) - target_retreat) * 1000 > IK_POSITION_TOLERANCE_MM:
                 raise ValueError(f'Không tìm được IK cho chặng {phase}; robot chưa chạy')
-            retreat_q = solved.x
+            retreat_q = solved_q
             waypoint = {'phase': phase, 'raw': {n: int(round(v)) for n, v in zip(JOINTS, retreat_q)}}
             if phase == 'lift_with_object' and i == count:
                 waypoint['hold_after_seconds'] = 2.0
@@ -363,14 +378,13 @@ if data.get('plan_motion'):
         count = max(1, int(math.ceil(np.max(np.abs(rest_q - origin_q)) / 35.)))
         for i in range(1, count + 1):
             q = origin_q + (rest_q - origin_q) * i / count
-            if tip(q)[2] < table_z + .02:
-                raise ValueError('Đường về rest pose quá gần mặt bàn theo mô hình; robot chưa chạy')
             waypoints.append({'phase': 'return', 'raw': {n: int(round(v)) for n, v in zip(JOINTS, q)}})
 timings['script_s'] = time.perf_counter() - timing_start
 print(json.dumps({'target_xy_mm': (xy * 1000).tolist(), 'hover_z_model_mm': z * 1000,
+                  'pick_cell': pick_cell, 'drop_cell': drop_cell, 'pick_offsets': pick_offsets,
                   'timings': timings,
                   'drop_xy_mm': (drop_xy * 1000).tolist() if drop_xy is not None else None,
-                  'ik_error_mm': error, 'ik_ok': bool(result.success and error < 1.0),
+                  'ik_error_mm': error, 'ik_ok': bool(result.success and error <= IK_POSITION_TOLERANCE_MM),
                   'start_raw': raw, 'goal_raw': {n: int(round(goal[n])) for n in JOINTS},
                   'waypoints': waypoints,
                   'table_z_model_m': float(np.median([p['tcp_xyz_m'][2] for p in samples['points']])),

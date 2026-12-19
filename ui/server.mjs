@@ -1,7 +1,7 @@
 // Loopback-only viewer server. Static files, plus one narrow write endpoint for the grasp station:
 // POST /api/command {"cmd": one of COMMANDS, place: x_mm,y_mm,yaw_deg} -> data/command.json (grasp_app.py polls it). Nothing else is writable.
 import http from 'node:http';
-import {readFile,writeFile,appendFile,rename,mkdir,unlink} from 'node:fs/promises';
+import {readFile,writeFile,appendFile,rename,mkdir,unlink,stat} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {execFile,spawn} from 'node:child_process';
@@ -180,6 +180,32 @@ async function releaseAllTorque(){
   const python=path.join(root,'..','.venv',process.platform==='win32'?'Scripts/python.exe':'bin/python');
   await execFileAsync(python,['-X','utf8',path.join(root,'..','station','disable_all_torque.py')],{timeout:15000,env:{...process.env,PYTHONIOENCODING:'utf-8'}});
 }
+async function returnToRestForRetry(task,python){
+  motionState={state:'planning',message:'IK chưa đạt; đang chuẩn bị về rest pose'};
+  const result=await execFileAsync(python,['-X','utf8',path.join(root,'..','station','camera_rest_recovery_plan.py')],{timeout:20000,env:{...process.env,PYTHONIOENCODING:'utf-8'}});
+  if(task.cancelled)throw new Error('Đã dừng trước khi về rest pose');
+  const plan=JSON.parse(result.stdout.trim().split(/\r?\n/).pop());
+  const recoveryFile=path.join(root,'data',`camera_rest_plan_${randomUUID()}.json`);
+  await writeFile(recoveryFile,JSON.stringify(plan),{flag:'wx'});
+  try{
+    if(task.cancelled)throw new Error('Đã dừng trước khi về rest pose');
+    await new Promise((resolve,reject)=>{
+      const worker=spawn(python,['-X','utf8','-u',path.join(root,'..','station','camera_target_move.py'),'@'+recoveryFile,task.stopFile],{env:{...process.env,PYTHONIOENCODING:'utf-8'}});
+      task.child=worker;let last=null,stderr='';motionState={state:'moving',message:'IK chưa đạt; đang về rest pose'};
+      readline.createInterface({input:worker.stdout}).on('line',line=>{try{last=JSON.parse(line);motionState=last.state==='done'?{state:'planning',message:'Đã về rest pose; chuẩn bị tính lại IK'}:last;}catch{}});
+      worker.stderr.on('data',chunk=>{stderr=(stderr+chunk.toString()).slice(-1000);});
+      worker.on('error',reject);
+      worker.on('close',code=>{
+        task.child=null;
+        if(task.cancelled){reject(new Error('Đã dừng khi về rest pose'));return;}
+        if(code!==0||last?.state!=='done'){reject(new Error(last?.message||stderr||'Không hoàn tất về rest pose'));return;}
+        const errors=last.position_error_raw;
+        if(!errors||Object.values(errors).some(x=>!Number.isFinite(x)||Math.abs(x)>15)){reject(new Error('Chưa xác nhận được tay đã về rest pose'));return;}
+        resolve();
+      });
+    });
+  }finally{await unlink(recoveryFile).catch(()=>{});}
+}
 async function cameraMove(req,res){
   if(!localRequest(req)){res.writeHead(403);res.end();return;}
   if(motion||cameraCaptureBusy){res.writeHead(409);res.end('Robot đang bận');return;}
@@ -205,10 +231,24 @@ async function cameraMove(req,res){
   motion=task;motionState={state:'planning',message:'Đang tính IK'};
   const timingStart=performance.now();
   const python=path.join(root,'..','.venv',process.platform==='win32'?'Scripts/python.exe':'bin/python');
+  let restRetryCompleted=false;
   try {
     motionState={state:'planning',message:'Đang kiểm tra servo và tính IK'};
     const plannerInput=batch?batch:{...input,plan_motion:true};
-    const result=await planWithWorker(plannerInput,Boolean(batch),task.stopFile);
+    let result;
+    try{
+      result=await planWithWorker(plannerInput,Boolean(batch),task.stopFile);
+      if(!result.plan.ik_ok)throw new Error('Không tìm được IK cho điểm này');
+    }catch(error){
+      const reason=String(error.stderr||error.message);
+      const ikFailure=/Không tìm được IK|Không đạt tư thế ngàm hướng xuống|Không xoay được ngàm theo hướng calibration/.test(reason);
+      if(task.cancelled||!ikFailure)throw error;
+      await returnToRestForRetry(task,python);
+      restRetryCompleted=true;
+      if(task.cancelled)throw new Error('Đã dừng sau khi về rest pose');
+      motionState={state:'planning',message:'Đã về rest pose; đang tính lại IK lần cuối'};
+      result=await planWithWorker(plannerInput,Boolean(batch),task.stopFile);
+    }
     const plan=result.plan;
     await appendFile(path.join(root,'data','ik-timing.jsonl'),JSON.stringify({timestamp:new Date().toISOString(),recovery_s:result.recovery_s,planner_process_s:result.planner_s,total_s:(performance.now()-timingStart)/1000,phases:plan.timings||null})+'\n').catch(e=>console.error('Không ghi được thời gian IK:',e.message));
     if(task.cancelled){
@@ -240,7 +280,7 @@ async function cameraMove(req,res){
   } catch(error){
     await appendFile(path.join(root,'data','ik-timing.jsonl'),JSON.stringify({timestamp:new Date().toISOString(),total_before_error_s:(performance.now()-timingStart)/1000,error:String(error.stderr||error.message).slice(-1000)})+'\n').catch(()=>{});
     if(task.releaseRequested){try{await releaseAllTorque();motionState={state:'released',message:'Đã tắt torque cả 6 servo'};}catch(releaseError){motionState={state:'error',message:'Không xác nhận được torque đã tắt: '+String(releaseError.stderr||releaseError.message).slice(-400)};}}
-    else motionState=task.cancelled?{state:'stopped',message:'Đã dừng trước khi di chuyển'}:{state:'error',message:String(error.stderr||error.message).slice(-500)};
+    else motionState=task.cancelled?{state:'stopped',message:'Đã dừng trước khi di chuyển'}:{state:'error',message:(restRetryCompleted?'Đã về rest pose và tính lại nhưng vẫn lỗi: ':'')+String(error.stderr||error.message).slice(-500)};
     if(motion===task)motion=null;await unlink(task.stopFile).catch(()=>{});if(task.planFile)await unlink(task.planFile).catch(()=>{});res.writeHead(503);res.end(motionState.message);
   }
 }
@@ -306,9 +346,22 @@ async function cameraReset(req,res){
       const name=`camera_head_${Date.now()}_${process.hrtime.bigint()}.json`;
       await writeFile(path.join(backupDir,name),JSON.stringify(existing,null,2)+'\n',{flag:'wx'});
     }
-    const tmp=cameraSamplesFile+'.tmp';await writeFile(tmp,JSON.stringify({points:[]},null,2)+'\n');await rename(tmp,cameraSamplesFile);
+    const invalidation=await readJson(cameraInvalidFile);
+    const resetData={points:[]};
+    if(invalidation)resetData.calibration_reset_revision=invalidation.revision||'legacy';
+    const tmp=cameraSamplesFile+'.tmp';await writeFile(tmp,JSON.stringify(resetData,null,2)+'\n');await rename(tmp,cameraSamplesFile);
     res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify({ok:true}));
   } finally {cameraCaptureBusy=false;}
+}
+async function cameraPose(req,res){
+  if(!localRequest(req)){res.writeHead(403);res.end();return;}
+  if(cameraCaptureBusy||motion){res.writeHead(409);res.end('Camera hoặc robot đang bận');return;}
+  cameraCaptureBusy=true;
+  try{
+    const python=path.join(root,'..','.venv',process.platform==='win32'?'Scripts/python.exe':'bin/python');
+    const {stdout}=await execFileAsync(python,['-X','utf8',path.join(root,'..','station','camera_calibration_read.py')],{timeout:15000,env:{...process.env,PYTHONIOENCODING:'utf-8'}});
+    res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(stdout.trim().split(/\r?\n/).pop());
+  }finally{cameraCaptureBusy=false;}
 }
 async function cameraCapture(req,res){
   if(!localRequest(req)){res.writeHead(403);res.end();return;}
@@ -318,13 +371,26 @@ async function cameraCapture(req,res){
   const input=await jsonBody(req,2000), {pixel,width,height}=input;
   if(!Array.isArray(pixel)||pixel.length!==2||![...pixel,width,height].every(Number.isFinite)||width<1||height<1||pixel[0]<0||pixel[1]<0||pixel[0]>=width||pixel[1]>=height){res.writeHead(400);res.end('Invalid pixel');return;}
   let existing=await readJson(cameraSamplesFile,{points:[]});
-  if(existing.points.length>=50){res.writeHead(409);res.end('Đã đạt tối đa 50 điểm camera');return;}
+  const invalidation=await readJson(cameraInvalidFile);
+  if(invalidation){
+    const revision=invalidation.revision||'legacy';
+    if(existing.points.length&&existing.calibration_reset_revision!==revision){res.writeHead(409);res.end('Calibration servo đã đổi; bấm Reset điểm camera rồi ghi lại từ đầu');return;}
+    existing.calibration_reset_revision=revision;
+  }
+  const replacing=input.replace_index!==undefined;
+  const index=input.replace_index;
+  if(!replacing&&existing.points.length>=5){res.writeHead(409);res.end('Đã đủ điểm camera. Chọn Ghi lại ở điểm muốn thay; không tự thêm điểm mới.');return;}
+  if(replacing&&(!Number.isInteger(index)||index<0||index>=existing.points.length)){res.writeHead(400);res.end('Điểm cần ghi lại không hợp lệ');return;}
+  if(replacing&&(!Object.hasOwn(input,'expected_timestamp_ms')||(existing.points[index].timestamp_ms??null)!==input.expected_timestamp_ms)){res.writeHead(409);res.end('Điểm camera đã thay đổi; đóng và mở lại hướng dẫn trước khi ghi');return;}
+  if(!replacing&&existing.points.length>=50){res.writeHead(409);res.end('Đã đạt tối đa 50 điểm camera');return;}
   if(existing.points.length && (existing.width!==width||existing.height!==height)){res.writeHead(409);res.end('Camera resolution changed');return;}
+  const previous=replacing?JSON.stringify(existing,null,2)+'\n':null;
   const python=path.join(root,'..','.venv',process.platform==='win32'?'Scripts/python.exe':'bin/python');
   const {stdout}=await execFileAsync(python,[path.join(root,'..','station','camera_calibration_read.py')],{timeout:15000});
   const pose=JSON.parse(stdout.trim().split(/\r?\n/).pop());
   existing.width=width;existing.height=height;
-  existing.points.push({pixel, ...pose, timestamp_ms:Date.now(), role:existing.points.length===4?'validation':'calibration'});
+  const point={pixel, ...pose, timestamp_ms:Date.now(), role:replacing?(existing.points[index].role|| (index===4?'validation':'calibration')):(existing.points.length===4?'validation':'calibration')};
+  if(replacing)existing.points[index]=point;else existing.points.push(point);
   const tmp=cameraSamplesFile+'.tmp';
   if(existing.points.length>=5){
     try {
@@ -336,9 +402,13 @@ async function cameraCapture(req,res){
       existing.candidate=JSON.parse(fit.stdout.trim().split(/\r?\n/).pop());
       delete existing.fit_error;
     } catch(error) {res.writeHead(422,{'Content-Type':'text/plain; charset=utf-8'});res.end('Không tính được calibration; điểm mới chưa được lưu: '+String(error.stderr||error.message).slice(-500));return;}
+    if(replacing){const backupDir=path.join(root,'..','data','calibration_backups');await mkdir(backupDir,{recursive:true});await writeFile(path.join(backupDir,`camera_head_before_replace_${Date.now()}_${randomUUID()}.json`),previous,{flag:'wx'});}
     await writeFile(tmp,JSON.stringify(existing,null,2));await rename(tmp,cameraSamplesFile);
     if(existing.candidate)await unlink(cameraInvalidFile).catch(error=>{if(error.code!=='ENOENT')throw error;});
-  } else {await writeFile(tmp,JSON.stringify(existing,null,2));await rename(tmp,cameraSamplesFile);}
+  } else {
+    if(replacing){const backupDir=path.join(root,'..','data','calibration_backups');await mkdir(backupDir,{recursive:true});await writeFile(path.join(backupDir,`camera_head_before_replace_${Date.now()}_${randomUUID()}.json`),previous,{flag:'wx'});}
+    await writeFile(tmp,JSON.stringify(existing,null,2));await rename(tmp,cameraSamplesFile);
+  }
   res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(existing));
   } finally {cameraCaptureBusy=false;}
 }
@@ -438,11 +508,14 @@ async function startRangeCalibration(req,res){
   const input=await jsonBody(req,500);
   if(!rangeViewId||input.view_id!==rangeViewId){res.writeHead(409);res.end('Phiên giao diện đã đổi; tải lại trang');return;}
   if(motion||cameraCaptureBusy||rangeWorker){res.writeHead(409);res.end('Robot đang bận');return;}
+  const profileName=(typeof input.profile_name==='string'?input.profile_name.trim():'')||`tay_${Date.now()}`;
+  if(!/^[A-Za-z0-9_-]{1,64}$/.test(profileName)||/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/i.test(profileName)){res.writeHead(400);res.end('Tên calibration chỉ gồm chữ không dấu, số, _ hoặc - và không được dùng tên hệ thống Windows');return;}
+  try{await stat(path.join(root,'..','calibration','profiles',profileName));res.writeHead(409);res.end('Tên calibration đã tồn tại; chọn tên khác');return;}catch(error){if(error.code!=='ENOENT')throw error;}
   await unlink(rangeStopFile).catch(error=>{if(error.code!=='ENOENT')throw error;});
   await unlink(rangeCandidateFile).catch(error=>{if(error.code!=='ENOENT')throw error;});
   if(input.view_id!==rangeViewId){res.writeHead(409);res.end('Phiên giao diện đã đóng');return;}
   const python=path.join(root,'..','.venv',process.platform==='win32'?'Scripts/python.exe':'bin/python');
-  const worker=spawn(python,['-X','utf8','-u',path.join(root,'..','station','range_calibration_ui.py'),'record',rangeStopFile,rangeCandidateFile],{env:{...process.env,PYTHONIOENCODING:'utf-8'}});
+  const worker=spawn(python,['-X','utf8','-u',path.join(root,'..','station','range_calibration_ui.py'),'record',rangeStopFile,rangeCandidateFile,profileName],{env:{...process.env,PYTHONIOENCODING:'utf-8'}});
   rangeWorker=worker;cameraCaptureBusy=true;rangeCancelRequested=false;rangeState={state:'starting'};
   let stderr='';worker.stderr.on('data',chunk=>{stderr=(stderr+chunk.toString()).slice(-1000);});
   readline.createInterface({input:worker.stdout}).on('line',line=>{try{const value=JSON.parse(line);if(!rangeCancelRequested||value.state==='error')rangeState=value;}catch{console.log(line);}});
@@ -494,6 +567,15 @@ async function applyRangeCalibration(req,res){
     rangeState={state:'error',message};res.writeHead(503,{'Content-Type':'text/plain; charset=utf-8'});res.end(message);
   }finally{cameraCaptureBusy=false;}
 }
+async function recordProfileRest(req,res){
+  if(!localRequest(req)){res.writeHead(403);res.end();return;}
+  if(motion||cameraCaptureBusy||rangeWorker){res.writeHead(409);res.end('Robot đang bận');return;}
+  cameraCaptureBusy=true;
+  try{
+    const result=await execFileAsync(pythonExe,['-X','utf8',path.join(root,'..','station','record_profile_rest.py')],{timeout:15000,env:{...process.env,PYTHONIOENCODING:'utf-8'}});
+    res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(result.stdout.trim().split(/\r?\n/).pop());
+  }finally{cameraCaptureBusy=false;}
+}
 const robotPortFile=path.join(root,'..','config','robot_port.json');
 async function serialPorts(){
   const python=path.join(root,'..','.venv',process.platform==='win32'?'Scripts/python.exe':'bin/python');
@@ -517,11 +599,12 @@ async function setRobotPort(req,res){
   res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify({port}));
 }
 const server=http.createServer(async(req,res)=>{
-  if(req.method==='GET'&&req.url==='/api/range-calibration/state'){if(!localRequest(req)){res.writeHead(403);res.end();return;}const saved=Boolean(await readJson(uiOnlyCalibrationFile));res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify({...rangeState,saved}));return;}
+  if(req.method==='GET'&&req.url==='/api/range-calibration/state'){if(!localRequest(req)){res.writeHead(403);res.end();return;}const active=await readJson(path.join(root,'..','calibration','active_profile.json'));const name=typeof active?.name==='string'&&/^[A-Za-z0-9_-]{1,64}$/.test(active.name)?active.name:null;const saved=Boolean(await readJson(name?path.join(root,'..','calibration','profiles',name,`ui_${name}.json`):uiOnlyCalibrationFile));res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify({...rangeState,saved,active_profile:name}));return;}
   if(req.method==='POST'&&req.url==='/api/range-calibration/view'){try{await resetRangeView(req,res);}catch(e){if(!res.headersSent)res.writeHead(503);res.end(String(e.message));}return;}
   if(req.method==='POST'&&req.url==='/api/range-calibration/start'){try{await startRangeCalibration(req,res);}catch(e){if(!res.headersSent)res.writeHead(503);res.end(String(e.message));}return;}
   if(req.method==='POST'&&req.url==='/api/range-calibration/stop'){try{await stopRangeCalibration(req,res);}catch(e){if(!res.headersSent)res.writeHead(503);res.end(String(e.message));}return;}
   if(req.method==='POST'&&req.url==='/api/range-calibration/apply'){try{await applyRangeCalibration(req,res);}catch(e){if(!res.headersSent)res.writeHead(503);res.end(String(e.message));}return;}
+  if(req.method==='POST'&&req.url==='/api/range-calibration/rest'){try{await recordProfileRest(req,res);}catch(e){if(!res.headersSent)res.writeHead(503,{'Content-Type':'text/plain; charset=utf-8'});res.end(String(e.stderr||e.message).slice(-900));}return;}
   if(req.method==='GET'&&req.url==='/api/robot-ports'){try{await robotPorts(req,res);}catch(e){if(!res.headersSent)res.writeHead(503);res.end(String(e.message));}return;}
   if(req.method==='POST'&&req.url==='/api/robot-port'){try{await setRobotPort(req,res);}catch(e){if(!res.headersSent)res.writeHead(503);res.end(String(e.message));}return;}
   if(req.method==='POST'&&req.url==='/api/drop-model'){await dropModelUpload(req,res);return;}
@@ -534,6 +617,7 @@ const server=http.createServer(async(req,res)=>{
   if(req.method==='POST'&&req.url==='/api/camera-head-release'){try{await cameraRelease(req,res);}catch(e){motionState={state:'error',message:'Không xác nhận được torque đã tắt: '+String(e.stderr||e.message).slice(-400)};if(!res.headersSent)res.writeHead(503);res.end(motionState.message);}return;}
   if(req.method==='GET'&&req.url==='/api/camera-head-motion'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(motionState));return;}
   if(req.method==='POST'&&req.url==='/api/camera-head-preview'){try{await cameraPreview(req,res);}catch(e){res.writeHead(503);res.end(String(e.stderr||e.message).slice(-500));}return;}
+  if(req.method==='POST'&&req.url==='/api/camera-head-pose'){try{await cameraPose(req,res);}catch(e){if(!res.headersSent)res.writeHead(503,{'Content-Type':'text/plain; charset=utf-8'});res.end(String(e.stderr||e.message).slice(-500));}return;}
   if(req.method==='POST'&&req.url==='/api/camera-head-capture'){try{await cameraCapture(req,res);}catch(e){res.writeHead(503);res.end(String(e.stderr||e.message).slice(-500));}return;}
   if(req.method==='POST'&&req.url==='/api/camera-head-reset'){try{await cameraReset(req,res);}catch(e){res.writeHead(503);res.end(String(e.message).slice(-500));}return;}
   if(req.method==='POST'&&req.url==='/api/command'){try{await command(req,res);}catch{res.writeHead(500);res.end();}return;}

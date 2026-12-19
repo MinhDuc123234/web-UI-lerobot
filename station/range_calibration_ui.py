@@ -1,21 +1,20 @@
 """Record UI-only follower calibration without writing servo EEPROM or LeLab files."""
-import datetime
+from dataclasses import asdict
 import hashlib
 import json
 import os
-import shutil
 import sys
 import time
+import re
+import uuid
 from pathlib import Path
 
 from lerobot.robots.so_follower import SO101Follower, SO101FollowerConfig
-from robot_config import PORT, READ_CAL_DIR, READ_CAL_FILE, READ_ROBOT_ID
+from robot_config import PORT, READ_CAL_DIR, READ_ROBOT_ID
 from so101_kinematics import JOINTS
 
 NAMES = (*JOINTS, 'gripper')
 ROOT = Path(__file__).resolve().parents[1]
-UI_FILE = ROOT / 'calibration' / 'ui_only_follower.json'
-UI_META = ROOT / 'calibration' / 'ui_only_follower_meta.json'
 mode = sys.argv[1]
 
 def emit(state, **values):
@@ -31,8 +30,6 @@ robot = SO101Follower(SO101FollowerConfig(port=PORT, id=READ_ROBOT_ID,
 bus = robot.bus
 bus.connect()
 try:
-    if not bus.is_calibrated:
-        raise RuntimeError('Calibration servo không khớp LeLab; chưa thể đọc chính xác')
     def require_off():
         torque = bus.sync_read('Torque_Enable', normalize=False)
         if any(int(torque[n]) for n in NAMES):
@@ -43,10 +40,19 @@ try:
             raise RuntimeError('Không đọc được đủ 6 servo')
         return {n: int(values[n]) for n in NAMES}
     require_off()
-    source_bytes = READ_CAL_FILE.read_bytes()
+    # Snapshot the attached servo settings instead of assuming the previous
+    # robot's LeLab file belongs to this arm. Nothing is written to EEPROM.
+    source = {name: asdict(value) for name, value in bus.read_calibration().items()}
+    if set(source) != set(NAMES):
+        raise RuntimeError('Không đọc được calibration của đủ 6 servo')
+    source_bytes = json.dumps(source, sort_keys=True, ensure_ascii=True).encode('utf-8')
     source_hash = hashlib.sha256(source_bytes).hexdigest()
     if mode == 'record':
         stop_path, candidate_path = Path(sys.argv[2]), Path(sys.argv[3])
+        # Older UI servers do not send a name; keep their request compatible.
+        profile_name = sys.argv[4] if len(sys.argv) > 4 else f'tay_{time.time_ns()}'
+        if not re.fullmatch(r'[A-Za-z0-9_-]{1,64}', profile_name):
+            raise ValueError('Tên chỉ được gồm chữ không dấu, số, _ hoặc - (tối đa 64 ký tự)')
         first = read_raw()
         time.sleep(.2)
         middle = read_raw()
@@ -73,7 +79,7 @@ try:
                 previous[n], previous_raw[n] = value, raw[n]
                 mins[n], maxs[n] = min(mins[n], value), max(maxs[n], value)
                 raw_mins[n], raw_maxs[n] = min(raw_mins[n], raw[n]), max(raw_maxs[n], raw[n])
-            emit('recording', format_version=3, positions=sample, mins=mins, maxs=maxs)
+            emit('recording', format_version=3, profile_name=profile_name, positions=sample, mins=mins, maxs=maxs)
             time.sleep(.05)
         if stop_path.read_text(encoding='utf-8').strip() == 'cancel':
             emit('cancelled')
@@ -81,10 +87,11 @@ try:
             if any(mins[n] == maxs[n] for n in NAMES):
                 raise RuntimeError('Có khớp chưa được di chuyển; hãy đo lại đủ 6 khớp')
             candidate = {'format_version': 3, 'source_sha256': source_hash,
+                'source_calibration': source, 'profile_name': profile_name,
                 'robot_id': READ_ROBOT_ID, 'port': PORT, 'mins': mins, 'maxs': maxs,
                 'raw_mins': raw_mins, 'raw_maxs': raw_maxs, 'middle_raw': middle}
             candidate_path.write_text(json.dumps(candidate, indent=2), encoding='utf-8')
-            emit('recorded', format_version=3, positions=sample, mins=mins, maxs=maxs)
+            emit('recorded', format_version=3, profile_name=profile_name, positions=sample, mins=mins, maxs=maxs)
     elif mode == 'apply':
         candidate_path = Path(sys.argv[2])
         candidate = json.loads(candidate_path.read_text(encoding='utf-8'))
@@ -92,7 +99,9 @@ try:
             raise RuntimeError('Phiên đo cũ không dành riêng cho UI; hãy đo lại')
         if candidate['source_sha256'] != source_hash or candidate['robot_id'] != READ_ROBOT_ID or candidate['port'] != PORT:
             raise RuntimeError('Calibration hoặc cổng đã đổi từ lúc đo; hãy đo lại')
-        source = json.loads(source_bytes)
+        profile_name = candidate.get('profile_name', '')
+        if not re.fullmatch(r'[A-Za-z0-9_-]{1,64}', profile_name):
+            raise RuntimeError('Tên hồ sơ không hợp lệ; hãy đo lại')
         current = read_raw()
         local = {}
         for n in NAMES:
@@ -100,24 +109,28 @@ try:
             if not (0 <= lo < hi <= 4095 and lo <= current[n] <= hi):
                 raise RuntimeError(f'Dải {n} không hợp lệ hoặc tư thế hiện tại ngoài dải')
             local[n] = dict(source[n], range_min=lo, range_max=hi)
-        if UI_FILE.exists():
-            backup_dir = ROOT / 'calibration' / 'ui_only_backups'
-            backup_dir.mkdir(parents=True, exist_ok=True)
-            stamp = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
-            shutil.copy2(UI_FILE, backup_dir / f'ui_only_follower_{stamp}.json')
-        # Record provenance with the calibration, so a changed LeLab profile
-        # cannot silently make the UI encoder coordinates invalid.
+        # Preserve each arm's own source and ranges as a separate profile.
+        profile_dir = ROOT / 'calibration' / 'profiles' / profile_name
+        profile_dir.mkdir(parents=True, exist_ok=False)
+        source_file = profile_dir / f'{READ_ROBOT_ID}.json'
+        profile_file = profile_dir / f'ui_{profile_name}.json'
+        profile_meta = profile_dir / 'metadata.json'
+        source_file.write_bytes(source_bytes)
         meta = {'source_sha256': source_hash, 'robot_id': READ_ROBOT_ID,
                 'calibration_sha256': hashlib.sha256(json.dumps(local, sort_keys=True).encode()).hexdigest(),
                 'middle_raw': candidate['middle_raw']}
         marker = ROOT / 'ui' / 'data' / 'camera_calibration_invalidated.json'
-        marker.write_text(json.dumps({'reason': 'UI servo calibration changed'}), encoding='utf-8')
-        for dest, data in ((UI_META, meta), (UI_FILE, local)):
+        marker.write_text(json.dumps({'reason': 'UI servo calibration changed', 'revision': uuid.uuid4().hex}), encoding='utf-8')
+        for dest, data in ((profile_meta, meta), (profile_file, local)):
             tmp = dest.with_name(dest.name + '.tmp')
             tmp.write_text(json.dumps(data, indent=2), encoding='utf-8')
             os.replace(tmp, dest)
+        selector = ROOT / 'calibration' / 'active_profile.json'
+        selector_tmp = selector.with_name(selector.name + '.tmp')
+        selector_tmp.write_text(json.dumps({'name': profile_name}), encoding='utf-8')
+        os.replace(selector_tmp, selector)
         candidate_path.unlink(missing_ok=True)
-        emit('applied', path=str(UI_FILE))
+        emit('applied', path=str(profile_file), profile_name=profile_name)
     else:
         raise ValueError('Thao tác không hợp lệ')
 except Exception as error:

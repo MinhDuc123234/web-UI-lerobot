@@ -1,0 +1,228 @@
+{
+  "points": [
+    {
+      "pixel": [
+        120.81873876886166,
+        131.65611745098846
+      ],
+      "raw_positions": {
+        "shoulder_pan": 1726,
+        "shoulder_lift": 2981,
+        "elbow_flex": 1276,
+        "wrist_flex": 2163,
+        "wrist_roll": 2880,
+        "gripper": 2077
+      },
+      "joint_degrees": {
+        "shoulder_pan": -33.8021978021978,
+        "shoulder_lift": 81.53846153846153,
+        "elbow_flex": -57.97802197802198,
+        "wrist_flex": 8.351648351648352,
+        "wrist_roll": 65.93406593406593
+      },
+      "tcp_xyz_m": [
+        0.3841701168691978,
+        0.22131650125460675,
+        -0.034432769482760354
+      ],
+      "gripper_frame_xyz_m": [
+        0.3794283843775136,
+        0.21921546629181177,
+        -0.03071906175833998
+      ],
+      "tcp_reference": "fixed_jaw_tip_candidate",
+      "tcp_offset_in_gripper_frame_m": [
+        0.001,
+        0,
+        0.0063
+      ],
+      "tcp_physically_verified_for_current_calibration": false,
+      "timestamp_ms": 1797307689806,
+      "role": "calibration"
+    },
+    {
+      "pixel": [
+        556.6951610957797,
+        140.58801135113023
+      ],
+      "raw_positions": {
+        "shoulder_pan": 2394,
+        "shoulder_lift": 2987,
+        "elbow_flex": 1275,
+        "wrist_flex": 2162,
+        "wrist_roll": 2880,
+        "gripper": 2077
+      },
+      "joint_degrees": {
+        "shoulder_pan": 24.923076923076923,
+        "shoulder_lift": 82.06593406593407,
+        "elbow_flex": -58.065934065934066,
+        "wrist_flex": 8.263736263736265,
+        "wrist_roll": 65.93406593406593
+      },
+      "tcp_xyz_m": [
+        0.4063193241235774,
+        -0.17981714155426956,
+        -0.03730771482885918
+      ],
+      "gripper_frame_xyz_m": [
+        0.40208272744657175,
+        -0.17686482586397642,
+        -0.03356270739746021
+      ],
+      "tcp_reference": "fixed_jaw_tip_candidate",
+      "tcp_offset_in_gripper_frame_m": [
+        0.001,
+        0,
+        0.0063
+      ],
+      "tcp_physically_verified_for_current_calibration": false,
+      "timestamp_ms": 1797307714590,
+      "role": "calibration"
+    },
+    {
+      "pixel": [
+        118.13917059881913,
+        417.4767222555249
+      ],
+      "raw_positions": {
+        "shoulder_pan": 1320,
+        "shoulder_lift": 1875,
+        "elbow_flex": 2794,
+        "wrist_flex": 2108,
+        "wrist_roll": 2879,
+        "gripper": 2077
+      },
+      "joint_degrees": {
+        "shoulder_pan": -69.49450549450549,
+        "shoulder_lift": -15.692307692307692,
+        "elbow_flex": 75.47252747252747,
+        "wrist_flex": 3.5164835164835164,
+        "wrist_roll": 65.84615384615384
+      },
+      "tcp_xyz_m": [
+        0.10616400024942545,
+        0.1565913154217704,
+        -0.030999654958906088
+      ],
+      "gripper_frame_xyz_m": [
+        0.10447914723654969,
+        0.15463098222414767,
+        -0.025167985894281306
+      ],
+      "tcp_reference": "fixed_jaw_tip_candidate",
+      "tcp_offset_in_gripper_frame_m": [
+        0.001,
+        0,
+        0.0063
+      ],
+      "tcp_physically_verified_for_current_calibration": false,
+      "timestamp_ms": 1797307733039,
+      "role": "calibration"
+    },
+    {
+      "pixel": [
+        618.3252290067579,
+        388.0014723850571
+      ],
+      "raw_positions": {
+        "shoulder_pan": 2743,
+        "shoulder_lift": 2308,
+        "elbow_flex": 2201,
+        "wrist_flex": 2116,
+        "wrist_roll": 2877,
+        "gripper": 2077
+      },
+      "joint_degrees": {
+        "shoulder_pan": 55.604395604395606,
+        "shoulder_lift": 22.373626373626372,
+        "elbow_flex": 23.34065934065934,
+        "wrist_flex": 4.21978021978022,
+        "wrist_roll": 65.67032967032966
+      },
+      "tcp_xyz_m": [
+        0.20190683626775885,
+        -0.25270871645976645,
+        -0.012066842391288227
+      ],
+      "gripper_frame_xyz_m": [
+        0.20054752053568922,
+        -0.24914767970210827,
+        -0.006952032722184656
+      ],
+      "tcp_reference": "fixed_jaw_tip_candidate",
+      "tcp_offset_in_gripper_frame_m": [
+        0.001,
+        0,
+        0.0063
+      ],
+      "tcp_physically_verified_for_current_calibration": false,
+      "timestamp_ms": 1797307751875,
+      "role": "calibration"
+    },
+    {
+      "pixel": [
+        339.6501393223349,
+        205.79083682216512
+      ],
+      "raw_positions": {
+        "shoulder_pan": 2070,
+        "shoulder_lift": 2349,
+        "elbow_flex": 2201,
+        "wrist_flex": 2114,
+        "wrist_roll": 2879,
+        "gripper": 2077
+      },
+      "joint_degrees": {
+        "shoulder_pan": -3.5604395604395602,
+        "shoulder_lift": 25.978021978021978,
+        "elbow_flex": 23.34065934065934,
+        "wrist_flex": 4.043956043956044,
+        "wrist_roll": 65.84615384615384
+      },
+      "tcp_xyz_m": [
+        0.33123621756966937,
+        0.009969512714619311,
+        -0.028493473348657455
+      ],
+      "gripper_frame_xyz_m": [
+        0.3277914344274278,
+        0.010648281274889784,
+        -0.023167805095328405
+      ],
+      "tcp_reference": "fixed_jaw_tip_candidate",
+      "tcp_offset_in_gripper_frame_m": [
+        0.001,
+        0,
+        0.0063
+      ],
+      "tcp_physically_verified_for_current_calibration": false,
+      "timestamp_ms": 1797307764420,
+      "role": "validation"
+    }
+  ],
+  "width": 640,
+  "height": 480,
+  "candidate": {
+    "pixel_to_robot_xy": [
+      [
+        0.00024206599059215704,
+        -0.0010247015289881868,
+        0.523990810737174
+      ],
+      [
+        -0.0010711796447204448,
+        -0.0002091766933660891,
+        0.39795288100370707
+      ],
+      [
+        0.0004016048559204953,
+        0.00030681342311692146,
+        0.9999999999999999
+      ]
+    ],
+    "validation_error_mm": 17.485268149556724,
+    "tcp_z_spread_mm": 25.240872437570957,
+    "warning": "Candidate only: FK, TCP, table contact and camera calibration require independent verification."
+  }
+}

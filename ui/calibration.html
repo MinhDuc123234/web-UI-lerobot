@@ -26,8 +26,12 @@
   <div class="sub">Ghi khoảng chuyển động servo cho robot follower đang kết nối.</div>
   <section class="card">
     <h2>Ghi dải chuyển động · LeLab</h2>
+    <label for="range-profile-name">Tên calibration:</label>
+    <input id="range-profile-name" type="text" maxlength="64" placeholder="Ví dụ: tay_phai_01" autocomplete="off">
+    <p class="note">Để trống để tự tạo tên. Chỉ dùng chữ không dấu, số, dấu gạch dưới hoặc gạch ngang. Tên dùng cho file JSON riêng khi lưu dải.</p>
     <p class="note">Đỡ chắc tay và thả torque. Đặt cả 6 khớp ở tư thế trung gian rồi bấm bắt đầu; sau đó nhẹ nhàng đưa từng khớp qua toàn bộ khoảng sử dụng, không ép vào điểm cứng.</p>
     <div id="range-status" role="status">Chưa ghi dải.</div>
+    <div id="range-rest-status" role="status"></div>
     <p class="note">Khi bắt đầu, MIN và MAX đều là vị trí hiện tại; chúng thay đổi theo lúc bạn di chuyển từng khớp. Khớp tự chuyển xanh khi đạt mức tham khảo của LeLab, không cần bấm xác nhận từng khớp.</p>
     <table><thead><tr><th>Khớp</th><th>Hiện tại</th><th>Nhỏ nhất</th><th>Lớn nhất</th><th>Trạng thái</th></tr></thead><tbody id="range-rows"></tbody></table>
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
@@ -35,8 +39,9 @@
       <button id="range-start" type="button" disabled>Bắt đầu ghi dải</button>
       <button id="range-stop" type="button" disabled>Dừng và xem dải</button>
       <button id="range-apply" type="button" disabled>Lưu JSON cho UI</button>
+      <button id="range-rest" type="button">Ghi rest pose cho tay này</button>
     </div>
-    <p class="note">Mốc trung gian được tính riêng trong UI, không ghi homing vào servo hay thay file LeLab. Nếu encoder nhảy bất thường, khớp lỗi báo đỏ và cần đo lại. Tải lại trang khi đang đo sẽ hủy phiên chưa lưu; JSON đã lưu được giữ. Sau khi lưu JSON, cần ghi lại 5 điểm camera trước khi gắp.</p>
+    <p class="note">Mốc trung gian được tính riêng trong UI, không ghi homing vào servo hay thay file LeLab. Sau khi lưu JSON, đặt tay tại tư thế nghỉ và bấm Ghi rest pose; sau đó ghi lại điểm camera. Nếu encoder nhảy bất thường, khớp lỗi báo đỏ và cần đo lại. Tải lại trang khi đang đo sẽ hủy phiên chưa lưu.</p>
   </section>
   <details><summary>Ghi mốc thủ công cho UI (cách cũ)</summary>
   <section class="card">

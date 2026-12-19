@@ -17,8 +17,8 @@ for(const [joint,label] of JOINTS){
   done.append(progress);row.append(name,position,min,max,done);$('range-rows').append(row);rangeRefs.set(joint,{row,position,min,max,progress});
 }
 let rangeBusy=false;
-async function rangeRequest(url){
-  const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({view_id:rangeViewId})});const body=await response.text();
+async function rangeRequest(url,extra={}){
+  const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({view_id:rangeViewId,...extra})});const body=await response.text();
   if(!response.ok)throw new Error(body||'Không thực hiện được');
 }
 async function rangePoll(){
@@ -48,14 +48,16 @@ async function rangePoll(){
     $('range-stop').disabled=rangeBusy||!['starting','recording'].includes(state);
     $('range-apply').disabled=rangeBusy||state!=='recorded'||oldSession;
     $('range-release').disabled=rangeBusy||active;
+    $('range-rest').disabled=rangeBusy||active||!value.active_profile;
+    $('range-profile-name').disabled=rangeBusy||active||state==='recorded';
     $('range-status').dataset.tone=state==='error'?'bad':'';
-    $('range-status').textContent=oldSession?'Phiên đo cũ không dùng cho UI riêng; hãy đo lại.':state==='starting'?'Đang kết nối robot…':state==='cancelling'?'Đang hủy phiên đo cũ…':state==='applying'?'Đang lưu JSON UI…':state==='recording'?`Đang ghi dải · ${completed}/6 khớp đạt khoảng tham khảo.`:state==='recorded'?`Đã dừng ghi · ${completed}/6 khớp đạt khoảng tham khảo. Kiểm tra khoảng trước khi lưu.`:state==='applied'?'Đã lưu JSON UI. Hãy ghi lại 5 điểm camera trước khi gắp.':state==='error'?`Không thực hiện được: ${value.message}`:value.saved?'Đã có calibration UI lưu trong JSON. Bắt đầu đo sẽ tạo phiên mới.':'Chưa ghi dải.';
+    $('range-status').textContent=oldSession?'Phiên đo cũ không dùng cho UI riêng; hãy đo lại.':state==='starting'?'Đang kết nối robot…':state==='cancelling'?'Đang hủy phiên đo cũ…':state==='applying'?'Đang lưu JSON UI…':state==='recording'?`Đang ghi ${value.profile_name} · ${completed}/6 khớp đạt khoảng tham khảo.`:state==='recorded'?`Đã dừng ghi ${value.profile_name} · ${completed}/6 khớp đạt khoảng tham khảo. Kiểm tra khoảng trước khi lưu.`:state==='applied'?`Đã lưu ${value.path}. Hãy ghi lại điểm camera và kiểm tra rest pose cho tay này.`:state==='error'?`Không thực hiện được: ${value.message}`:value.saved?`Calibration đang dùng: ${value.active_profile||'bộ cũ'}. Bắt đầu đo sẽ tạo phiên mới.`:'Chưa ghi dải.';
   }catch(error){$('range-status').textContent=error.message;}
   setTimeout(rangePoll,500);
 }
-async function rangeAction(url){
+async function rangeAction(url,extra={}){
   rangeBusy=true;
-  try{await rangeRequest(url);}catch(error){$('range-status').textContent=error.message;}
+  try{await rangeRequest(url,extra);}catch(error){$('range-status').textContent=error.message;}
   finally{rangeBusy=false;}
 }
 $('range-release').addEventListener('click',()=>{
@@ -63,11 +65,21 @@ $('range-release').addEventListener('click',()=>{
 });
 $('range-start').addEventListener('click',()=>{
   if(!confirm('Bạn đã đỡ tay, tắt torque và đặt cả 6 khớp ở giữa hành trình? Giữ tay yên khi bắt đầu đo.'))return;
-  rangeAction('/api/range-calibration/start');
+  rangeAction('/api/range-calibration/start',{profile_name:$('range-profile-name').value.trim()});
 });
 $('range-stop').addEventListener('click',()=>rangeAction('/api/range-calibration/stop'));
 $('range-apply').addEventListener('click',()=>{
   if(confirm('Lưu calibration vào JSON riêng của UI? Sau đó cần ghi lại 5 điểm camera.'))rangeAction('/api/range-calibration/apply');
+});
+$('range-rest').addEventListener('click',async()=>{
+  if(!confirm('Đã đặt tay ở tư thế nghỉ mong muốn và giữ yên? UI chỉ đọc và lưu tư thế hiện tại.'))return;
+  rangeBusy=true;
+  try{
+    const response=await fetch('/api/range-calibration/rest',{method:'POST'});
+    if(!response.ok)throw new Error(await response.text());
+    const result=await response.json();$('range-rest-status').textContent=`Đã lưu rest pose cho ${result.profile_name}: ${result.path}`;
+  }catch(error){$('range-rest-status').textContent=`Không ghi được rest pose: ${error.message}`;}
+  finally{rangeBusy=false;}
 });
 function buildRows(){
   const body=$('rows');

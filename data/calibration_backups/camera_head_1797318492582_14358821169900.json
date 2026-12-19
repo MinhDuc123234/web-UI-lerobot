@@ -1,0 +1,228 @@
+{
+  "points": [
+    {
+      "pixel": [
+        67.6024030189225,
+        80.11524225768015
+      ],
+      "raw_positions": {
+        "shoulder_pan": 1647,
+        "shoulder_lift": 2906,
+        "elbow_flex": 1631,
+        "wrist_flex": 1806,
+        "wrist_roll": 3132,
+        "gripper": 2026
+      },
+      "joint_degrees": {
+        "shoulder_pan": -41.494505494505496,
+        "shoulder_lift": 76.21978021978022,
+        "elbow_flex": -27.692307692307693,
+        "wrist_flex": -16.835164835164836,
+        "wrist_roll": 93.75824175824175
+      },
+      "tcp_xyz_m": [
+        0.32997550655112184,
+        0.24542030809597604,
+        -0.06805888153905149
+      ],
+      "gripper_frame_xyz_m": [
+        0.32529126333058306,
+        0.24261162142913179,
+        -0.06476355990705138
+      ],
+      "tcp_reference": "fixed_jaw_tip_candidate",
+      "tcp_offset_in_gripper_frame_m": [
+        0.001,
+        0,
+        0.0063
+      ],
+      "tcp_physically_verified_for_current_calibration": false,
+      "timestamp_ms": 1797318021498,
+      "role": "calibration"
+    },
+    {
+      "pixel": [
+        610.8252610920306,
+        31.21629431329235
+      ],
+      "raw_positions": {
+        "shoulder_pan": 2374,
+        "shoulder_lift": 2845,
+        "elbow_flex": 1632,
+        "wrist_flex": 1919,
+        "wrist_roll": 3138,
+        "gripper": 2026
+      },
+      "joint_degrees": {
+        "shoulder_pan": 22.417582417582416,
+        "shoulder_lift": 70.85714285714286,
+        "elbow_flex": -27.604395604395606,
+        "wrist_flex": -6.9010989010989015,
+        "wrist_roll": 94.28571428571429
+      },
+      "tcp_xyz_m": [
+        0.38788544558286153,
+        -0.15380063132226923,
+        -0.05933684101803986
+      ],
+      "gripper_frame_xyz_m": [
+        0.3835617603103643,
+        -0.15093569242357507,
+        -0.055623638792044135
+      ],
+      "tcp_reference": "fixed_jaw_tip_candidate",
+      "tcp_offset_in_gripper_frame_m": [
+        0.001,
+        0,
+        0.0063
+      ],
+      "tcp_physically_verified_for_current_calibration": false,
+      "timestamp_ms": 1797318038848,
+      "role": "calibration"
+    },
+    {
+      "pixel": [
+        115.61227918250324,
+        431.29859567646525
+      ],
+      "raw_positions": {
+        "shoulder_pan": 1168,
+        "shoulder_lift": 1900,
+        "elbow_flex": 2858,
+        "wrist_flex": 1974,
+        "wrist_roll": 3138,
+        "gripper": 2026
+      },
+      "joint_degrees": {
+        "shoulder_pan": -83.6043956043956,
+        "shoulder_lift": -12.219780219780219,
+        "elbow_flex": 80.17582417582418,
+        "wrist_flex": -2.065934065934066,
+        "wrist_roll": 94.28571428571429
+      },
+      "tcp_xyz_m": [
+        0.06538161602755208,
+        0.15542627007299384,
+        -0.04144322720345639
+      ],
+      "gripper_frame_xyz_m": [
+        0.0640989076089655,
+        0.15295640865225088,
+        -0.035703502151224996
+      ],
+      "tcp_reference": "fixed_jaw_tip_candidate",
+      "tcp_offset_in_gripper_frame_m": [
+        0.001,
+        0,
+        0.0063
+      ],
+      "tcp_physically_verified_for_current_calibration": false,
+      "timestamp_ms": 1797318057927,
+      "role": "calibration"
+    },
+    {
+      "pixel": [
+        624.1613378041363,
+        413.5171600603242
+      ],
+      "raw_positions": {
+        "shoulder_pan": 2810,
+        "shoulder_lift": 1859,
+        "elbow_flex": 2867,
+        "wrist_flex": 1975,
+        "wrist_roll": 3138,
+        "gripper": 2026
+      },
+      "joint_degrees": {
+        "shoulder_pan": 60.747252747252745,
+        "shoulder_lift": -15.824175824175825,
+        "elbow_flex": 80.96703296703296,
+        "wrist_flex": -1.978021978021978,
+        "wrist_roll": 94.28571428571429
+      },
+      "tcp_xyz_m": [
+        0.11066977847389162,
+        -0.146811250202143,
+        -0.035175917179284456
+      ],
+      "gripper_frame_xyz_m": [
+        0.11014074492982526,
+        -0.14382113088547546,
+        -0.029566165849560087
+      ],
+      "tcp_reference": "fixed_jaw_tip_candidate",
+      "tcp_offset_in_gripper_frame_m": [
+        0.001,
+        0,
+        0.0063
+      ],
+      "tcp_physically_verified_for_current_calibration": false,
+      "timestamp_ms": 1797318105664,
+      "role": "calibration"
+    },
+    {
+      "pixel": [
+        425.00925890335697,
+        196.5836455434038
+      ],
+      "raw_positions": {
+        "shoulder_pan": 2151,
+        "shoulder_lift": 2017,
+        "elbow_flex": 2663,
+        "wrist_flex": 1975,
+        "wrist_roll": 3138,
+        "gripper": 2026
+      },
+      "joint_degrees": {
+        "shoulder_pan": 2.8131868131868134,
+        "shoulder_lift": -1.934065934065934,
+        "elbow_flex": 63.032967032967036,
+        "wrist_flex": -1.978021978021978,
+        "wrist_roll": 94.28571428571429
+      },
+      "tcp_xyz_m": [
+        0.24781147667514877,
+        -0.019347016327907158,
+        -0.027367445176469794
+      ],
+      "gripper_frame_xyz_m": [
+        0.24460866098353906,
+        -0.018188843348625947,
+        -0.021973874281817393
+      ],
+      "tcp_reference": "fixed_jaw_tip_candidate",
+      "tcp_offset_in_gripper_frame_m": [
+        0.001,
+        0,
+        0.0063
+      ],
+      "tcp_physically_verified_for_current_calibration": false,
+      "timestamp_ms": 1797318118126,
+      "role": "validation"
+    }
+  ],
+  "width": 640,
+  "height": 480,
+  "candidate": {
+    "pixel_to_robot_xy": [
+      [
+        0.00011488434226595223,
+        -0.0007759348465852726,
+        0.40781498144448347
+      ],
+      [
+        -0.0008197148401949164,
+        -0.00005131299676931459,
+        0.32238080001433755
+      ],
+      [
+        0.0002432375158080106,
+        0.0006814849474145276,
+        0.9999999999999999
+      ]
+    ],
+    "validation_error_mm": 10.03197070015133,
+    "tcp_z_spread_mm": 40.69143636258169,
+    "warning": "Candidate only: FK, TCP, table contact and camera calibration require independent verification."
+  }
+}

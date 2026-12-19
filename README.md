@@ -89,26 +89,17 @@ Mở file **`config/grasp_offsets.json`**. Đơn vị là **mm**; các hướng 
                    XUỐNG (len âm)
 ```
 
-Ảnh được chia đôi theo chiều ngang:
-
-```text
-       NỬA TRÁI       │       NỬA PHẢI
-                      │
-       gắp → thả      │   trai_sang_phai
-       thả ← gắp      │   phai_sang_trai
-```
+Camera hiển thị lưới 8 cột × 4 hàng theo bốn điểm biên calibration. Các ô đánh số từ trái sang phải, trên xuống dưới. Ô 28–29 bị loại: không gắp hoặc thả tại các ô này.
 
 Trong file:
 
-- `phai_sang_trai`: dùng khi điểm gắp bên phải và điểm thả bên trái ảnh.
-- `trai_sang_phai`: dùng khi điểm gắp bên trái và điểm thả bên phải ảnh.
-- `gap`: chỉnh điểm gắp từ bbox halogen. `tha_yolo` chỉnh điểm thả từ lỗ YOLO; `tha_cham_tay` chỉnh điểm tự chấm.
+- `o`: cấu hình cho từng ô hợp lệ, ví dụ `"12"`. Trong từng ô, `gap` chỉnh điểm gắp từ bbox halogen; `tha_yolo` chỉnh điểm thả từ lỗ YOLO; `tha_cham_tay` chỉnh điểm tự chấm.
 - `phai_anh_mm`: tăng để dịch sang phải, giảm để dịch sang trái. Ví dụ `-4` là trái 4 mm.
 - `len_anh_mm`: tăng để dịch lên, giảm để dịch xuống. Ví dụ `12` là lên 12 mm.
 - `hieu_chinh_robot_x_mm` và `hieu_chinh_robot_y_mm` là offset theo trục robot, được cộng thêm vào offset hướng ảnh của điểm gắp. Chúng không trực tiếp biểu thị trái/phải trên ảnh.
-- `cao_tcp_so_voi_ban_mm` và `cao_tcp_khi_tha_so_voi_ban_mm` là cao độ TCP theo mô hình, dùng chung; không phải số đo trực tiếp khoảng cách vật tới bàn.
+- `cao_tcp_khi_gap_so_voi_ban_mm` và `cao_tcp_khi_tha_so_voi_ban_mm` là cao độ TCP theo mô hình, dùng chung; không phải số đo trực tiếp khoảng cách vật tới bàn.
 
-Hai bộ theo hướng là **giá trị riêng**, không cộng thêm offset ảnh của bộ chung. Nếu hai điểm cùng nửa ảnh hoặc chưa chọn điểm thả, chương trình dùng các mục chung `gap`, `tha_yolo`, `tha_cham_tay` ở đầu file. Hướng được xác định từ tọa độ ảnh trước khi áp offset.
+Hệ thống tính offset gắp theo tâm bbox vật và offset thả theo điểm thả, nội suy giữa tâm các ô hợp lệ lân cận. Các giá trị khởi đầu được lấy từ cấu hình cũ và cần đo, tinh chỉnh thực tế cho từng ô; lưới không đảm bảo tự gắp đúng.
 
 Sau khi sửa, nhấn **Ctrl+S**. Lượt lập kế hoạch tiếp theo sẽ đọc file mới; một đường đi đã lập không tự thay đổi. Nếu sửa JSON sai cú pháp, cần sửa lại trước khi chạy.
 

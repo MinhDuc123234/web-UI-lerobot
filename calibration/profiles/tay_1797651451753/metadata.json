@@ -1,0 +1,13 @@
+{
+  "source_sha256": "c7595865cdc856e355762dffa2a269f41b30c3a322a24f77ab87749a1bec57d7",
+  "robot_id": "arm_new_right",
+  "calibration_sha256": "982119e3cc17df9ede0dd7cf91cee397c0ef28f964e2fc21d9d41a67e831699e",
+  "middle_raw": {
+    "shoulder_pan": 2028,
+    "shoulder_lift": 2272,
+    "elbow_flex": 1635,
+    "wrist_flex": 2185,
+    "wrist_roll": 1912,
+    "gripper": 1547
+  }
+}
